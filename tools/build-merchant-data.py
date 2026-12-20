@@ -70,6 +70,11 @@ CLUSTER_WINDOW = 50
 TICKET_ITEM_ID = 5066103  # 神秘商人刷新券
 SLOTS = 6  # 每一批上架幾個商品（官方說明第 5 點）
 
+# category_of() 會回的合法分類。overrides 允許把名稱指到其中之一（字串），代表
+# 「客戶端查不到這件、只用名稱＋機率＋底色佔位」——2026-12-17 客戶端被加密後，
+# 新道具若在 maplestory.io 也查不到（萌可／蘿米聯名品），就走這條。
+CATEGORIES = {"outfit", "potion", "effect", "throw", "megaphone", "weather", "emote", "utility"}
+
 QTY_RE = re.compile(r"(.+?)\s*\*\s*(\d+)")
 
 
@@ -199,13 +204,28 @@ def build_pool(snapshot, name_index, cash_ids, overrides, ticket):
 
     prizes = []
     for key, e in enumerate(entries):
-        item_id = resolved[e["name"]]
-        if item_id is None:
-            raise SystemExit(f"「{e['name']}」在 Item.json 查不到——先重跑 extract-name-tables.py，"
-                             "還是不行就寫進 merchant-id-overrides.json")
-        cat = category_of(item_id)
-        if cat is None:
-            raise SystemExit(f"「{e['name']}」{item_id} 不在已知號段，請在 category_of() 補分類")
+        val = resolved[e["name"]]
+        if isinstance(val, str):
+            # override 指定分類＝客戶端查不到這件，只用名稱＋機率＋底色佔位（icon:none）
+            if val not in CATEGORIES:
+                raise SystemExit(f"「{e['name']}」的 override 分類 {val!r} 不合法（可用：{sorted(CATEGORIES)}）")
+            item_id, cat, icon = None, val, "none"
+        elif isinstance(val, (list, tuple)):
+            # override 給 [itemId, 分類]＝有真 ID 與圖，但 category_of() 的號段會分錯，強制指定分類
+            # （例：蘿米髮型券/整形券的 ID 落在 2xxxxxx「藥水」號段，實際是 utility 券）
+            item_id, cat = val
+            if cat not in CATEGORIES:
+                raise SystemExit(f"「{e['name']}」的 override 分類 {cat!r} 不合法（可用：{sorted(CATEGORIES)}）")
+            icon = "fashion" if os.path.exists(os.path.join(FASHION_ICONS, f"{item_id}.png")) else "item"
+        else:
+            item_id = val
+            if item_id is None:
+                raise SystemExit(f"「{e['name']}」在 Item.json 查不到——先重跑 extract-name-tables.py，"
+                                 "還是不行就寫進 merchant-id-overrides.json（給 itemId，或給分類字串做名稱佔位）")
+            cat = category_of(item_id)
+            if cat is None:
+                raise SystemExit(f"「{e['name']}」{item_id} 不在已知號段，請在 category_of() 補分類")
+            icon = "fashion" if os.path.exists(os.path.join(FASHION_ICONS, f"{item_id}.png")) else "item"
         prizes.append({
             "key": key,
             "itemId": item_id,
@@ -213,10 +233,13 @@ def build_pool(snapshot, name_index, cash_ids, overrides, ticket):
             "qty": e["qty"],
             "rate": e["rate"],
             "category": cat,
-            "icon": "fashion" if os.path.exists(os.path.join(FASHION_ICONS, f"{item_id}.png")) else "item",
+            "icon": icon,
         })
 
     pool = {
+        # 官方網址每期沿用（20352 用了好幾期），所以「是哪一期」要連開始日期一起認。
+        # 前端的瀏覽器紀錄與目標靠這個判斷換期（prize key 跨期對不上）
+        "id": f"{meta['eventAdId']}-{meta['startDate'][:10].replace('-', '')}",
         "eventAdId": meta["eventAdId"],
         "title": meta["title"],
         "startDate": meta["startDate"],
@@ -266,7 +289,9 @@ def main():
             for name, chosen, cands, why in report:
                 print(f"   {name} → {chosen}  候選 {cands}  [{why}]")
         n_fashion = sum(1 for p in pool["prizes"] if p["icon"] == "fashion")
-        print(f"圖示：時裝縮圖 {n_fashion}、道具圖 {len(pool['prizes']) - n_fashion}")
+        n_none = sum(1 for p in pool["prizes"] if p["icon"] == "none")
+        print(f"圖示：時裝縮圖 {n_fashion}、道具圖 {len(pool['prizes']) - n_fashion - n_none}、"
+              f"查無只用名稱佔位 {n_none}")
     print(f"\n刷新券：單張 {ticket['single']}、10 張 {ticket['bundle10']}（{ticket['source']}）")
 
     # 依 endDate 由新到舊，前端取第一筆當「當期」

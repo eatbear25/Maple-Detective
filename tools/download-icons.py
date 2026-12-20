@@ -102,7 +102,7 @@ def main():
     if os.path.exists(merchant_path):
         with open(merchant_path, encoding="utf-8") as f:
             for pool in json.load(f)["pools"]:
-                merchant_items |= {p["itemId"] for p in pool["prizes"]}
+                merchant_items |= {p["itemId"] for p in pool["prizes"] if p["itemId"]}
 
     os.makedirs(os.path.join(PUB, "item"), exist_ok=True)
     os.makedirs(os.path.join(PUB, "mob"), exist_ok=True)

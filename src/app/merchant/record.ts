@@ -23,8 +23,8 @@ const WRITE_DELAY = 300;
 /** 伺服器端與水合當下的值。引擎只改 clone 出來的狀態，這份永遠不會被改到 */
 const EMPTY = emptyState();
 
-let snap: { pool: number; state: MerchantState } | null = null;
-let pending: { pool: number; state: MerchantState } | null = null;
+let snap: { pool: string; state: MerchantState } | null = null;
+let pending: { pool: string; state: MerchantState } | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 const listeners = new Set<() => void>();
 
@@ -32,8 +32,9 @@ function read(pool: MerchantPool): MerchantState {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return emptyState();
-    const d = JSON.parse(raw) as { v?: number; pool?: number; log?: unknown };
-    if (d.v !== 1 || d.pool !== pool.eventAdId || typeof d.log !== "string") return emptyState();
+    // pool 以前存的是 eventAdId（數字），2026-12 改存 pool.id（字串），舊紀錄自然對不上、當作沒有
+    const d = JSON.parse(raw) as { v?: number; pool?: unknown; log?: unknown };
+    if (d.v !== 1 || d.pool !== pool.id || typeof d.log !== "string") return emptyState();
     const log = new Array<number>(d.log.length);
     for (let i = 0; i < d.log.length; i++) {
       const k = d.log.charCodeAt(i) - OFFSET;
@@ -90,8 +91,8 @@ export function useRecord(pool: MerchantPool): MerchantState {
   return useSyncExternalStore(
     subscribe,
     () => {
-      if (!snap || snap.pool !== pool.eventAdId) {
-        snap = { pool: pool.eventAdId, state: read(pool) };
+      if (!snap || snap.pool !== pool.id) {
+        snap = { pool: pool.id, state: read(pool) };
       }
       return snap.state;
     },
@@ -101,7 +102,7 @@ export function useRecord(pool: MerchantPool): MerchantState {
 
 /** 換掉整份紀錄。state 要是新的物件（先 cloneState 再改）。 */
 export function setRecord(pool: MerchantPool, state: MerchantState) {
-  snap = { pool: pool.eventAdId, state };
+  snap = { pool: pool.id, state };
   pending = snap;
   if (timer !== null) clearTimeout(timer);
   timer = setTimeout(flush, WRITE_DELAY);

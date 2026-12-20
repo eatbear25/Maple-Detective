@@ -12,6 +12,8 @@
 輸入 reference-data/cash-items.json + effects.json + fashion-coverage.json
      + fashion-fx-coverage.json + fashion-slot-reference.json
      + name-tables/Item.json（+ name-supplement 補漏）
+     + cash-items-supplement.json（2026-12-17 經典版客戶端加密後，新點裝改從正式版登記，
+       見 tools/fetch-fashion-from-regular.py --merchant；同 id 以 cash-items.json 為準）
 輸出 src/data/generated/fashion-catalog.json：
     { "meta": {...},
       "items":   [ { "i": id, "n": 名稱, "s": 部位, "g": 性別,
@@ -99,6 +101,10 @@ def check_actions(baked):
 
 def main():
     cash = load(os.path.join(REF, "cash-items.json"))["items"]
+    # 經典版客戶端加密後抽不到的新點裝，從正式版登記的（tools/fetch-fashion-from-regular.py）。
+    # 同 id 以 cash-items.json 為準：哪天客戶端又讀得到，重抽就會自然蓋過去
+    cash_supp = load(os.path.join(REF, "cash-items-supplement.json"), {"items": {}})["items"]
+    cash = {**cash_supp, **cash}
     effects_raw = load(os.path.join(REF, "effects.json"))["effects"]
     coverage = load(os.path.join(REF, "fashion-coverage.json"))
     check_actions(coverage["meta"]["actions"])
@@ -121,7 +127,8 @@ def main():
             return alt.get("name") or f"#{item_id}"
         if isinstance(alt, str):
             return alt
-        return f"#{item_id}"
+        # 從正式版登記的新點裝：客戶端名稱表停在加密前，名字記在補充清單裡
+        return (cash_supp.get(item_id) or {}).get("name") or f"#{item_id}"
 
     items = []
     unnamed = 0
@@ -199,7 +206,7 @@ def main():
 
     out = {
         "meta": {
-            "source": "reference-data/cash-items.json + effects.json + fashion-coverage.json + name-tables/Item.json",
+            "source": "reference-data/cash-items.json (+ cash-items-supplement.json) + effects.json + fashion-coverage.json + name-tables/Item.json",
             "builtAt": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
             "items": len(items),
             "effects": len(effects),
