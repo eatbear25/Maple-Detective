@@ -45,9 +45,14 @@
 > - `MapleSalon2` 的瀏覽紀錄 `%APPDATA%\com.maplesalon.io\selectHistory.bin`（純 JSON）也直接有
 >   站長點過的 item id＋名稱。
 >
-> 2026-12-20 就是這樣把 12/17 這期神秘商人那 18 件 maplestory.io 查無的萌可／蘿米聯名品補成真 ID＋圖
-> （見最下面神秘商人那節）。**限制**：正式版 ≠ 經典版，只有共用的點裝 ID 對得上，不是整包時裝都能搬；
-> 要大規模補時裝目錄得逐件確認 ID 對不對（還沒做）。
+> 2026-12-20 用這招做了兩件事：(1) 把 12/17 神秘商人那 18 件 maplestory.io 查無的萌可／蘿米聯名品補成
+> 真 ID＋圖（見最下面神秘商人那節）；(2) **`tools/fetch-fashion-from-regular.py`**（新）把 10 件長期畫不出來
+> 的時裝（鷸巢穴 1002822、失神眼 26090、瞭望的臉型 8 色 57068–57768）補進試衣間——它組成 maplestory.io
+> 單件 JSON 的形狀後，**沿用 `fetch-fashion-assets.py` 的 `bake()`／`save_baked()`**，輸出格式不變、renderer
+> 不用動，烤完跑 `build-fashion-data.py` 即可（catalog 畫不出來的 10→0）。**限制**：正式版 ≠ 經典版，只有
+> 共用的點裝 ID 對得上，不是整包時裝都能搬，也**無法列出這次改版新增了哪些經典版時裝**（讀不到加密的經典版）；
+> 要大規模補／對齊時裝目錄得逐件確認 ID（經典版目錄 vs 正式版約 95% 同 ID，臉/髮另走各自字串表）。
+> **跑這支前要先打開 MapleSalon2、確認它讀的是正式版客戶端。**
 
 遊戲安裝路徑：`C:\Program Files\Gamania\maplestory_classic`
 
