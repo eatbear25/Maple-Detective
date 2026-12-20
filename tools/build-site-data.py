@@ -43,6 +43,11 @@
     released = mid 在 Mob.json 且 ≥1 張出沒地圖在客戶端 Map.json 有名字。
     道具實裝判斷不變：itemId 在 Item.json。未實裝內容進「未來視」分頁。
 
+    **2026-12-17 經典版客戶端加密後**，Map.json 停在改版前，之後才開放的地圖登記在
+    reference-data/released-maps-supplement.json（依官方改版公告人工加），這裡當成「客戶端有名字」：
+    怪物算現行版本、地圖進 maps 而不是 futureMaps、地圖導覽頁標 released。名字照它寫的，沒寫就用
+    map-supplement.json 的。V003 開了試煉洞窟（炎魔），小獵犬、火精靈、地獄獵犬、殘暴炎魔因此轉成現行版本。
+
 人工補充（drop-supplement.json）：
     客戶端圖鑑沒記錄、但實際遊戲確認會掉的道具（例：超級綠水靈掉黏稠稠鞋子），
     格式 { mobId: [itemId...] }，合併進該怪的掉落清單。
@@ -91,8 +96,20 @@ def main():
     drop_sup = {k: v for k, v in load("drop-supplement.json").items() if not k.startswith("_")}
     wm_sheets = load("worldmap.json").get("sheets", {})  # tools/extract-worldmap.py
 
+    # 客戶端加密後才開放的地圖（見 docstring「實裝判斷」）
+    released_sup = {k: v for k, v in load("released-maps-supplement.json").get("maps", {}).items()}
+
     def client_named(mp):
-        return bool((map_tbl.get(str(mp)) or {}).get("mapName"))
+        return bool((map_tbl.get(str(mp)) or {}).get("mapName")) or str(mp) in released_sup
+
+    def late_map_name(mp):
+        """加密後才開放的地圖的 street／name：補充清單有寫就用，沒有就用 map-supplement 的。"""
+        over = released_sup[str(mp)]
+        base = map_sup.get(str(mp), {})
+        return {
+            "street": over.get("street", base.get("street", "")),
+            "name": over.get("name", base.get("name", f"#{mp}")),
+        }
 
     # mapId → { s: 圖名, x, y, a? }（規則見 tools/worldmap_spots.py，與任務管線共用）
     wm_of = build_wm_lookup(wm_sheets)
@@ -156,6 +173,8 @@ def main():
                 "name": entry["mapName"].strip(),
                 **({"wm": wm} if wm else {}),
             }
+        elif str(mp) in released_sup:
+            maps[str(mp)] = {**late_map_name(mp), **({"wm": wm} if wm else {})}
         elif str(mp) in map_sup:
             future_maps[str(mp)] = {
                 **map_sup[str(mp)],
@@ -227,6 +246,8 @@ def main():
                 "name": entry["mapName"].strip(),
                 "released": 1,
             }
+        if str(mp) in released_sup:
+            return {**late_map_name(mp), "released": 1}
         if str(mp) in map_sup:
             return dict(map_sup[str(mp)])
         return {"street": "", "name": f"#{mp}"}
