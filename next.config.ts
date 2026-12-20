@@ -1,6 +1,22 @@
 import type { NextConfig } from "next";
 
+/**
+ * 網站的程式檔（/_next/static 底下的 JS、CSS）改從 GitHub Pages 載入，不吃 Vercel 的 CDN Request。
+ * 新訪客打開第一頁原本要向 Vercel 要 10 次（頁面 1＋程式檔 9），改了只剩頁面那 1 次。
+ * 上傳與「等 GitHub Pages 發布好才算建置成功」都在 tools/publish-static.mjs，細節看那裡。
+ *
+ * 只在 `npm run build` 時才開：package.json 的 build 是「next build && node tools/publish-static.mjs」，
+ * 由 npm 執行時 npm_lifecycle_event 才會是 "build"。萬一 Vercel 的建置指令被改成直接跑
+ * `next build`，上傳那步不會執行——這時就不設前綴，網站照舊從 Vercel 拿程式檔，不會壞掉。
+ * STATIC_CDN_URL 只設在 Vercel 的環境變數，本機開發與本機 build 都不受影響。
+ */
+const STATIC_CDN_URL =
+  process.env.npm_lifecycle_event === "build"
+    ? process.env.STATIC_CDN_URL?.replace(/\/+$/, "")
+    : undefined;
+
 const nextConfig: NextConfig = {
+  assetPrefix: STATIC_CDN_URL || undefined,
   turbopack: {
     root: __dirname,
   },
