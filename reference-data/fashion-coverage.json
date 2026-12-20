@@ -13463,17 +13463,10 @@
    "score": 1.0
   },
   "26090": {
-   "state": "missing",
-   "rejected": {
-    "TMS/209": 0.04,
-    "TWMS/256": 0.04,
-    "JMS/368": 0.04,
-    "GMS/270": 0.04,
-    "JMS/444": 0.04,
-    "CMS/202": 0.04,
-    "SEA/220": 0.04,
-    "GMS/211.1.0": 0.04
-   }
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 7997,
+   "score": 1.0
   },
   "26099": {
    "state": "ok",
@@ -37146,28 +37139,52 @@
    "score": 1.0
   },
   "57068": {
-   "state": "missing"
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 7877,
+   "score": 1.0
   },
   "57168": {
-   "state": "missing"
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 8109,
+   "score": 1.0
   },
   "57268": {
-   "state": "missing"
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 8049,
+   "score": 1.0
   },
   "57368": {
-   "state": "missing"
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 8109,
+   "score": 1.0
   },
   "57468": {
-   "state": "missing"
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 8057,
+   "score": 1.0
   },
   "57568": {
-   "state": "missing"
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 8089,
+   "score": 1.0
   },
   "57668": {
-   "state": "missing"
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 8085,
+   "score": 1.0
   },
   "57768": {
-   "state": "missing"
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 8105,
+   "score": 1.0
   },
   "60030": {
    "state": "ok",
@@ -39807,25 +39824,10 @@
    "score": 1.0
   },
   "1002822": {
-   "state": "missing",
-   "rejected": {
-    "TMS/209": 0.0,
-    "TWMS/256": 0.0,
-    "GMS/83": 0.0,
-    "EMS/92": 0.0,
-    "KMS/284": 0.0,
-    "JMS/368": 0.0,
-    "SEA/162": 0.0,
-    "CMS/148": 0.5,
-    "GMS/117": 0.0,
-    "GMS/150": 0.0,
-    "GMS/270": 0.0,
-    "KMS/389": 0.0,
-    "JMS/444": 0.0,
-    "CMS/202": 0.5,
-    "SEA/220": 0.0,
-    "GMS/211.1.0": 0.0
-   }
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 974,
+   "score": 1.0
   },
   "1002823": {
    "state": "ok",
