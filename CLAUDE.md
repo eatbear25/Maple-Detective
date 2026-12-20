@@ -12,6 +12,43 @@
 
 ## 遊戲用戶端技術背景
 
+> **⛔ 2026-12-17「薪火」改版（V003）起，整個客戶端資料包被加密了，所有「從本機客戶端抽」的管線都失效。**
+> Gamania 套了商用防拆包套件 **GUPS AddressableShield**（目錄檔 `catalog_3.0.0.bin` 裡看得到
+> `GUPS.AddressableShield.EncryptedAddressableProvider`），把 `aa\w\` 底下每個 `*.bundle` 的
+> magic 從 `UnityFS` 換成 `a4 ac ef 29`，UnityPy 一律讀出 0 物件。這不是「檔案搬家」或「hash 變了」，
+> 是**遊戲商刻意加上的技術保護措施**。用 Il2CppDumper（metadata 已是 **v39**，型別數破 65535，
+> 連 TypeIndex 都變 4 bytes，jdziat 的 v39 fork 還要再改寬度才編得動）追進去會看到它用 **AES
+> ＋金鑰藏在程式裡**——到這一步就**停手**：把金鑰挖出來解密＝繞過保護措施，本專案不做。
+>
+> **影響**：時裝目錄、名稱表、怪物數值、地圖、任務、技能、圖集……凡是 `extract-*.py` / UnityPy 讀
+> 客戶端的，在找到合法管道（例如官方開放資料、或日後解密不再構成繞過）以前都**無法更新**，只能沿用
+> repo 裡既有的 `reference-data/`。**唯一不受影響的是神秘商人**（見最下面那節）——它打的是官方公開
+> 活動 API，從頭到尾不碰客戶端。網站既有功能全部照常運作，只是客戶端衍生的資料停在改版前。
+>
+> **✅ 2026-12-20 找到一條合法補洞路：正式版（新楓之谷）客戶端沒加密。** 站長電腦另外裝了
+> Gamania 的**正式版**新楓之谷 `C:\Program Files\gamania Games\MapleStory`，它還是舊的、**沒加密的
+> `.wz` 格式**（post-BB split-wz：每類一個資料夾，`<Name>.wz` 標頭＋`<Name>_000.wz` 資料＋`.ini`，
+> magic 是正常的 `PKG1`）。經典版的點裝／聯名品很多跟正式版**共用同一個 itemId**，所以兩邊共用的
+> 時裝可以從正式版抽——**這不是繞過加密**（正式版本來就沒鎖，跟 maplestory.io 同性質）。抽法用站長
+> 裝的 **MapleSalon2**（`Desktop\MapleSalon2-main` 有原始碼；它用 `wz_reader` crate 讀這個 client，
+> 設定在 `%APPDATA%\com.maplesalon.io\path.bin`）：它執行時會開一個本機 axum 服務（埠是動態的，用
+> `Get-NetTCPConnection -State Listen` 配 maplesalon2.exe 的 PID 找；2026-12-20 是 14878）。要用先確認
+> 它開著。關鍵端點：
+> - `GET /string/equip` → 全部裝備 `[cat,id,name,…]`（6 萬多筆），**比名稱得 itemId**。
+> - `GET /node/image/Character/<folder>/<8碼id>.img/info/icon?force_parse=true` → 該裝備 icon（webp，
+>   PIL 轉 png）。folder 由 id 推（`floor(id/10000)`：100=Cap、105=Longcoat、107=Shoes、111=Ring、
+>   121–170=Weapon…見 MapleSalon2 `src/utils/itemFolder.ts`）。**注意 `/node/icon` 不會 force_parse、
+>   也不跟 `_outlink`，一律 404；要用 `/node/image`＋`?force_parse=true`**（它才會跟著 icon 的
+>   `_outlink` 到 `_Canvas`）。
+> - 消耗品（髮型券之類）不在 `/string/equip`，名稱在 `GET /node/json/String/Consume.img?force_parse=true`，
+>   icon 走 `/node/image/Item/Consume/<前4碼>.img/<8碼id>/info/icon?force_parse=true`。
+> - `MapleSalon2` 的瀏覽紀錄 `%APPDATA%\com.maplesalon.io\selectHistory.bin`（純 JSON）也直接有
+>   站長點過的 item id＋名稱。
+>
+> 2026-12-20 就是這樣把 12/17 這期神秘商人那 18 件 maplestory.io 查無的萌可／蘿米聯名品補成真 ID＋圖
+> （見最下面神秘商人那節）。**限制**：正式版 ≠ 經典版，只有共用的點裝 ID 對得上，不是整包時裝都能搬；
+> 要大規模補時裝目錄得逐件確認 ID 對不對（還沒做）。
+
 遊戲安裝路徑：`C:\Program Files\Gamania\maplestory_classic`
 
 這**不是**舊版楓之谷的 `.wz` 格式，是 Gamania 用 **Unity（IL2CPP 編譯）+ Unity Addressables** 重新做的用戶端。資料放在：
@@ -219,6 +256,8 @@ public class d141beafd4e361b85e5b2d96f61e7a99920a73fa454cd8c389aecc039a71a9a : S
   100GB（jsDelivr 統計 2026-10-08～11-06 共 13GB，高峰一天 2.5GB）、單檔 100MB。快取只有 10 分鐘
   （Pages 固定，改不了），比 jsDelivr 的 7 天短，但只是多一些 304，不吃任何額度。
 
+**網站程式檔（`/_next/static`）也走 GitHub Pages**（2026-11-22）：實測正式站新訪客打開第一頁打 Vercel 10 次（頁面 1＋JS／CSS 9）、站內換頁 2～3 次、每次部署後回訪者重抓一次程式檔；改了之後都只剩頁面那 1 次。`next.config.ts` 的 `assetPrefix` 讓 HTML 指到 `STATIC_CDN_URL`，`package.json` 的 build 串了 `tools/publish-static.mjs`，把 `.next/static` 推到**另一個** repo（`STATIC_CDN_REPO`，token 只碰得到它）的 Pages、**等 Pages 發布好才讓建置成功**——任何一步失敗都讓 Vercel 建置失敗、正式站停在舊版。三個環境變數只設在 Vercel；沒設（本機、或 Vercel 建置指令被改成直接 `next build`）就照舊由 Vercel 提供程式檔，不會壞。舊檔保留 30 天（開著舊分頁的人還要用），細節都在那支腳本的 docstring。
+
 **WZJS 的連結節點（這次才看懂，`tools/wzjs.py` 的註解原本把 12 跟 18 記反了）**：Character 包裡
 一個部件有三種長相——**type 18 是真正的圖**（底下掛 origin／map／z）、**type 12 是連結**
 （舊 wz 的 UOL，沒有子節點，valIdx 指到字串值池裡的相對路徑，例 `../../default/default`，
@@ -304,15 +343,27 @@ spritesheet 那條被圖集順序擋死的路。
 2026-10-29 遊戲把轉蛋活動換成「神秘商人」，網站的轉蛋模擬跟著改成神秘商人模擬（`/gacha` 308 轉到 `/merchant`）。
 
 ```
-python tools/fetch-gacha-odds.py "<官方活動網址>"   → reference-data/gacha-history/<eventAdId>.json
-python tools/build-merchant-data.py                 → src/data/generated/merchant.json
-python tools/download-icons.py                      （一併抓商品圖示與麥吉 NPC 1022002 的 sprite）
+python tools/fetch-gacha-odds.py "<官方活動網址或 eventAdId>"  → reference-data/gacha-history/<eventAdId>-<開始日 YYYYMMDD>.json
+python tools/build-merchant-data.py                           → src/data/generated/merchant.json
+python tools/download-icons.py                                （一併抓商品圖示與麥吉 NPC 1022002 的 sprite）
 ```
+
+**怎麼找到當期網址**（2026-12-20 補）：公告頁（`maplestoryclassic.beanfun.com/bulletin?Bid=<id>`）是 Vue SPA，
+內文要打 `POST /api/Bulletin/BulletinDetail?pbid=<Bid>`（空 body、帶 `Content-Length: 0`）才拿得到 HTML。
+改版維護公告（標題含「維護開機」）的「商品更新→神秘商人」會寫販售期間；真正的機率頁入口是公告內文那個
+「機率商品說明」連結（當時是 `eventAdId=17816`），**那頁的 `data.links` 再連到各機率頁**（皇家美容院／
+閃亮彗星／轉蛋機／記憶音樂盒／月光共鳴石／神秘商人）。神秘商人那頁就是 `fetch-gacha-odds.py` 要吃的。
 
 - 活動頁是 Vue SPA，真資料在 `GET https://maplestoryclassic-event.beanfun.com/api/EventAd/GetDetail?EventADID=<id>`。
   該 API **只服務當期還活著的活動**（掃過 18900~19200，只有當期的 5 個有回應）。
 - 每期都要**手動**在活動結束前跑一次（拷問時明確否決了自動掃描與排程）。快照含 `raw` 原始回應。
-  檔名沿用 `fetch-gacha-odds.py`／`gacha-history/`，轉蛋與神秘商人的快照放在一起；`build-merchant-data.py` 只吃標題含「神秘商人」的。
+- **⚠️ 官方網址每期沿用、直接換內容**（2026-12-20 發現：神秘商人 10/29 與 12/17 兩期都是 `eventAdId=20352`，
+  轉蛋機兩期都是 19046）。所以**檔名要帶開始日期**（`20352-20261217.json`），fetch 腳本已改成這樣——
+  不然新一期會被當成「已存在」跳過、加 `--force` 又會蓋掉上一期。`build-merchant-data.py` 也給每期一個
+  `id = "<eventAdId>-<開始日>"`（寫進 `merchant.json`），前端的瀏覽器紀錄／目標靠這個判斷換期（prize key
+  跨期對不上）——**不能只看 eventAdId**。舊快照 `19046.json`／`20352.json` 已改名成帶日期版。
+- 期間寫法有兩種，fetch 腳本都吃：「~2026/11/12(四)07:59」與「~2027/1/7(四)維護前」（**維護前＝當天 08:00**，
+  每週四例行維護開始時間）。轉蛋與神秘商人的快照放在一起；`build-merchant-data.py` 只吃標題含「神秘商人」的。
 - **玩法**：每批貨架 6 個商品，每 6 小時自動換一批、每天 1 次免費刷新，其他時候用「神秘商人刷新券」5066103 立刻換。
   官方機率是「每一格出現各商品的機率」，模擬時 6 格各自抽（官方沒說同一批會不會避開重複）。
   **商品上架後的售價與免費／打折的機率是伺服器端、官方沒公布**，所以網站花費只算刷新券。
@@ -323,8 +374,15 @@ python tools/download-icons.py                      （一併抓商品圖示與�
 - 名稱 → itemId 的三個坑（細節在 `build-merchant-data.py` docstring）：Item.json 名稱有尾巴全形空白；
   「高效能喇叭*20」要拆數量、同一道具會以不同數量出現好幾次（前端一律用表內序號 `key` 識別）；
   21 筆同名撞 ID 先只留點裝、再用全表連號叢集分數挑。覆寫寫 `reference-data/merchant-id-overrides.json`。
-- **圖示 261/261 全有**：時裝優先用時裝搭配頁烤好的縮圖（`public/icons/fashion/`，196 件裡 25 件 maplestory.io 沒有，
-  例：森林／黑夜護者整套），其他走 `public/icons/item/`。所以時裝管線要排在 build-merchant-data 前面。
+- **2026-12-17 這期的名稱 → itemId 全靠 overrides**：客戶端加密後 `Item.json` 名稱表停在改版前，這期 85 個
+  新商品裡有 51 個查不到。處理方式（已寫進 `merchant-id-overrides.json`）：33 個拿 maplestory.io（TMS/209、
+  TWMS/256）比對名稱得到真 ID（值是數字）；剩 18 個萌可／蘿米聯名品哪裡都查不到，**override 的值改填分類
+  字串**（`"outfit"`／`"utility"`…），`build-merchant-data.py` 看到字串就把 `itemId` 設 null、`icon` 設 `"none"`，
+  前端 `PrizeIcon` 對 `none` 直接走底色＋名稱前兩字的佔位（不塞假 ID、不破圖）。古羅馬裙/軍團盔甲有兩個同名
+  候選，取了 1052xxx 全身版，對不上就換 overrides 註解裡的另一個 ID。
+- **圖示**：時裝優先用時裝搭配頁烤好的縮圖（`public/icons/fashion/`），其他走 `public/icons/item/`
+  （`download-icons.py` 從 maplestory.io 抓，已會跳過 `itemId` 為 null 的）。時裝管線要排在 build-merchant-data
+  前面——但客戶端加密後時裝管線跑不了，這期的新時裝就只走 `item` 圖、18 個聯名品走佔位。
 - **舊的轉蛋模擬**（19046，2026-08-20~09-10）已整套移除，要復活就從 git 撈 `tools/build-gacha-data.py`、
   `reference-data/gacha-icon-alias.json`、`src/app/gacha/`（最後一版在 commit `cf19414d`）。當時的重點：
   101 個獎品、轉蛋券 `5222222` 20 點/張；Item.json 31 筆同名撞 ID 用「同機率組的連號叢集分數」消歧；

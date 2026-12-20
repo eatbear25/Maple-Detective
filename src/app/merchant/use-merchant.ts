@@ -28,15 +28,19 @@ export const UNDO_MS = 8000;
 const FLASH_MS = 2600;
 
 // useStored 的 fallback 要是固定的參照
-const NO_GOAL = { pool: 0, keys: [] as number[] };
+const NO_GOAL = { pool: "", keys: [] as number[] };
 
 const parseCount = (v: unknown) =>
   typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= AUTO_MAX ? v : null;
-/** 目標存的是 prize key（當期機率表的序號），所以要連同是哪一期一起存，換期就作廢 */
+/**
+ * 目標存的是 prize key（當期機率表的序號），所以要連同是哪一期（pool.id）一起存，換期就作廢。
+ * 2026-12 以前存的是 eventAdId（數字），那種舊資料直接當作沒有——官方網址每期沿用，
+ * 數字分不出是哪一期。
+ */
 const parseGoal = (v: unknown) => {
   if (typeof v !== "object" || v === null) return null;
   const { pool, keys } = v as { pool?: unknown; keys?: unknown };
-  if (typeof pool !== "number" || !Array.isArray(keys)) return null;
+  if (typeof pool !== "string" || !Array.isArray(keys)) return null;
   if (!keys.every((k) => Number.isInteger(k))) return null;
   return { pool, keys: keys as number[] };
 };
@@ -92,7 +96,7 @@ export function useMerchant() {
 
   const goal = useMemo(
     () =>
-      goalStored.pool === pool.eventAdId
+      goalStored.pool === pool.id
         ? goalStored.keys.filter((k) => k >= 0 && k < pool.prizes.length)
         : [],
     [goalStored, pool],
@@ -114,7 +118,7 @@ export function useMerchant() {
   const full = state.refreshes >= RECORD_CAP;
 
   function setGoal(keys: number[]) {
-    setGoalStored({ pool: pool.eventAdId, keys });
+    setGoalStored({ pool: pool.id, keys });
   }
 
   function announce(next: MerchantState) {

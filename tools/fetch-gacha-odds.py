@@ -5,12 +5,17 @@
     python tools/fetch-gacha-odds.py 19046
     python tools/fetch-gacha-odds.py 19046 --force   # 覆蓋已存在的快照
 
-輸出 reference-data/gacha-history/<eventAdId>.json
+輸出 reference-data/gacha-history/<eventAdId>-<開始日期 YYYYMMDD>.json
 
 ⚠️ 這條管線跟本專案其他腳本不一樣：其他腳本從本機遊戲客戶端抽，隨時可重跑；
 這支打的是線上 API，而該 API **只服務「當期還活著」的活動**（掃過 EventAdId
 18900~19200，只有當期的 5 個有回應）。活動一過期，機率表全網再也撈不到，
 所以必須在活動結束前跑。
+
+**同一個網址每期都會沿用、直接換內容**（2026-12-20 發現：神秘商人 10/29 那期與 12/17
+那期都是 20352，轉蛋機 8/20 那期與 12/17 那期都是 19046），所以檔名要帶開始日期，
+不然新的一期會被當成「已存在」跳過、加 --force 又會把上一期蓋掉。
+入口：公告內文的「機率商品說明」連到 17816，那頁底下的 links 再連到各機率頁。
 
 活動頁本身是 Vue SPA，HTML 裡沒有資料，真資料在：
     GET /api/EventAd/GetDetail?EventADID=<id>
@@ -96,19 +101,26 @@ def is_placeholder(iso):
 
 PERIOD_RE = re.compile(
     r"(\d{4})/(\d{1,2})/(\d{1,2})\([^)]*\)[^~～]*[~～]\s*"
-    r"(\d{4})/(\d{1,2})/(\d{1,2})\([^)]*\)\s*(\d{1,2}):(\d{2})"
+    r"(\d{4})/(\d{1,2})/(\d{1,2})\([^)]*\)\s*(?:(\d{1,2}):(\d{2})|維護前)"
 )
+
+# 「維護前」沒寫時刻：每週四例行維護 08:00 開始（官方維護公告的「遊戲說明」）
+MAINTENANCE_START = (8, 0)
 
 
 def parse_period(text):
-    """從內文找「2026/10/29(四)維護後~2026/11/12(四)07:59」，回傳 (起, 訖, 原文)。
+    """從內文找期間，回傳 (起, 訖, 原文)。兩種寫法：
+
+    - 「2026/10/29(四)維護後~2026/11/12(四)07:59」
+    - 「2026/12/17(四)維護後~2027/1/7(四)維護前」→ 訖取當天 08:00（MAINTENANCE_START）
 
     起始只寫到「維護後」沒有時刻，所以只取日期。
     """
     m = PERIOD_RE.search(text)
     if not m:
         return None
-    y1, m1, d1, y2, m2, d2, hh, mm = (int(x) for x in m.groups())
+    y1, m1, d1, y2, m2, d2 = (int(x) for x in m.groups()[:6])
+    hh, mm = (int(m.group(7)), int(m.group(8))) if m.group(7) else MAINTENANCE_START
     start = f"{y1:04d}-{m1:02d}-{d1:02d}T00:00:00"
     end = f"{y2:04d}-{m2:02d}-{d2:02d}T{hh:02d}:{mm:02d}:00"
     return start, end, m.group(0)
@@ -123,11 +135,6 @@ def main():
     args = ap.parse_args()
 
     event_id = parse_event_id(args.event)
-    dest = os.path.join(OUT_DIR, f"{event_id}.json")
-    if os.path.exists(dest) and not args.force:
-        print(f"已存在 {dest}，跳過（要重抓請加 --force）")
-        return
-
     payload = fetch(event_id)
     data = payload.get("data") or {}
     events = data.get("event") or []
@@ -154,6 +161,13 @@ def main():
                 f"eventAdId={event_id} 的起訖是佔位值（{start} ~ {end}），內文也找不到期間，請人工檢查"
             )
         start, end, period_text = found
+
+    # 網址每期沿用，檔名要帶開始日期才分得開（見模組 docstring）
+    dest = os.path.join(OUT_DIR, f"{event_id}-{start[:10].replace('-', '')}.json")
+    if os.path.exists(dest) and not args.force:
+        print(f"已存在 {dest}，跳過（要重抓請加 --force）")
+        return
+
     snapshot = {
         "meta": {
             "eventAdId": event_id,

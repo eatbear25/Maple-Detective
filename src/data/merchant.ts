@@ -23,15 +23,19 @@ export interface Prize {
    * 所以出現次數、目標都用 key 識別，不用 itemId。
    */
   key: number;
-  itemId: number;
+  /**
+   * 這件道具的 itemId。null = 客戶端查不到這件（2026-12 改版後客戶端被加密、
+   * maplestory.io 也沒有的萌可／蘿米聯名品），只用名稱＋官方機率＋底色佔位呈現。
+   */
+  itemId: number | null;
   name: string;
   /** 一格裡給幾個（官方表寫成「高效能喇叭*20」） */
   qty: number;
   /** 官方公告的機率，百分比（例 0.35 = 0.35%）。每一格各自用這張表抽。 */
   rate: number;
   category: Category;
-  /** fashion = 時裝搭配頁烤好的縮圖；item = maplestory.io 的道具圖 */
-  icon: "fashion" | "item";
+  /** fashion = 時裝搭配頁烤好的縮圖；item = maplestory.io 的道具圖；none = 沒有圖，走底色佔位 */
+  icon: "fashion" | "item" | "none";
 }
 
 export interface Ticket {
@@ -44,6 +48,11 @@ export interface Ticket {
 }
 
 export interface MerchantPool {
+  /**
+   * 「是哪一期」：官方網址＋開始日期（"20352-20261217"）。官方每期沿用同一個網址，
+   * 只看 eventAdId 會把上一期的紀錄套到新一期上，所以換期判斷一律用這個。
+   */
+  id: string;
   eventAdId: number;
   title: string;
   startDate: string;
@@ -99,8 +108,9 @@ export const CATEGORY_ORDER = (Object.keys(CATEGORY_META) as Category[]).sort(
   (a, b) => CATEGORY_META[a].order - CATEGORY_META[b].order,
 );
 
-/** 圖示網址。時裝縮圖跟時裝搭配頁共用同一份檔案。 */
+/** 圖示網址。時裝縮圖跟時裝搭配頁共用同一份檔案。icon:none 沒有圖（呼叫端走底色佔位）。 */
 export function prizeIcon(prize: Prize): string {
+  if (prize.icon === "none" || prize.itemId === null) return "";
   return prize.icon === "fashion"
     ? `${ASSET_BASE_URL}/icons/fashion/${prize.itemId}.png`
     : `${ASSET_BASE_URL}/icons/item/${prize.itemId}.png`;

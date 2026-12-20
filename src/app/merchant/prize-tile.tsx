@@ -21,7 +21,8 @@ export function PrizeIcon({
   fit?: number;
   dimmed?: boolean;
 }) {
-  const [failed, setFailed] = useState(false);
+  // icon:none（客戶端查不到這件）一開始就走底色佔位，不會去抓圖
+  const [failed, setFailed] = useState(prize.icon === "none");
   const [scaled, setScaled] = useState<{ w: number; h: number } | null>(null);
   const meta = CATEGORY_META[prize.category];
   const dim = dimmed ? "opacity-45 dark:opacity-60" : "";
