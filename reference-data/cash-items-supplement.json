@@ -1,0 +1,356 @@
+{
+ "items": {
+  "1002673": {
+   "slot": "cap",
+   "islot": "Cp",
+   "vslot": "CpHdH1H2H3H4H5H6HsHfHbAfAyAsAe",
+   "gender": 2,
+   "name": "銀色衝浪手頭套",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1002745": {
+   "slot": "cap",
+   "islot": "Cp",
+   "vslot": "CpH5",
+   "gender": 2,
+   "name": "寶寶黃金龍",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1003238": {
+   "slot": "cap",
+   "islot": "Cp",
+   "vslot": "CpH5",
+   "gender": -1,
+   "name": "小狗耳朵帽",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1004191": {
+   "slot": "cap",
+   "islot": "Cp",
+   "vslot": "CpH5",
+   "gender": -1,
+   "name": "粉色天翼",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1005116": {
+   "slot": "cap",
+   "islot": "Cp",
+   "vslot": "CpH1H5",
+   "gender": -1,
+   "name": "網球帽子(男)",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1005117": {
+   "slot": "cap",
+   "islot": "Cp",
+   "vslot": "CpH1H5",
+   "gender": -1,
+   "name": "網球帽子(女)",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1005139": {
+   "slot": "cap",
+   "islot": "Cp",
+   "vslot": "CpH1H2H3H4H5H6HfHsHbAe",
+   "gender": -1,
+   "name": "流浪小貓帽子",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1007323": {
+   "slot": "cap",
+   "islot": "Cp",
+   "vslot": "Cp",
+   "gender": -1,
+   "name": "蘿米蝴蝶結",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1042235": {
+   "slot": "coat",
+   "islot": "Ma",
+   "vslot": "Ma",
+   "gender": 2,
+   "name": "愛麗斯兔子的上衣",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1042236": {
+   "slot": "coat",
+   "islot": "Ma",
+   "vslot": "Ma",
+   "gender": 2,
+   "name": "時尚綠毛絨衫",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1042238": {
+   "slot": "coat",
+   "islot": "Ma",
+   "vslot": "Ma",
+   "gender": 2,
+   "name": "粉紅兔毛絨衫",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1042383": {
+   "slot": "coat",
+   "islot": "Ma",
+   "vslot": "Ma",
+   "gender": 2,
+   "name": "網球上衣(男)",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1042384": {
+   "slot": "coat",
+   "islot": "Ma",
+   "vslot": "Ma",
+   "gender": 2,
+   "name": "網球上衣(女)",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1050921": {
+   "slot": "longcoat",
+   "islot": "MaPn",
+   "vslot": "MaPn",
+   "gender": 0,
+   "name": "蘿米套裝",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1052079": {
+   "slot": "longcoat",
+   "islot": "MaPn",
+   "vslot": "MaPn",
+   "gender": 2,
+   "name": "黑色戰鬥裝裡襯",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1052170": {
+   "slot": "longcoat",
+   "islot": "MaPn",
+   "vslot": "MaPn",
+   "gender": 2,
+   "name": "青蘋果連身裝",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1052214": {
+   "slot": "longcoat",
+   "islot": "MaPn",
+   "vslot": "MaPn",
+   "gender": 2,
+   "name": "F1賽車服",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1052327": {
+   "slot": "longcoat",
+   "islot": "MaPn",
+   "vslot": "MaPn",
+   "gender": 2,
+   "name": "古羅馬裙",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1052328": {
+   "slot": "longcoat",
+   "islot": "MaPn",
+   "vslot": "MaPn",
+   "gender": 2,
+   "name": "古羅馬軍團盔甲",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1052439": {
+   "slot": "longcoat",
+   "islot": "MaPn",
+   "vslot": "MaPn",
+   "gender": 2,
+   "name": "魔法學園制服",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1052440": {
+   "slot": "longcoat",
+   "islot": "MaPn",
+   "vslot": "MaPn",
+   "gender": 2,
+   "name": "武陵道場道服",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1052660": {
+   "slot": "longcoat",
+   "islot": "MaPn",
+   "vslot": "MaPn",
+   "gender": 2,
+   "name": "天藍吊帶褲",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1053301": {
+   "slot": "longcoat",
+   "islot": "MaPn",
+   "vslot": "MaPn",
+   "gender": -1,
+   "name": "流浪小貓套服",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1056002": {
+   "slot": "longcoat",
+   "islot": "MaPn",
+   "vslot": "MaPn",
+   "gender": -1,
+   "name": "蘿米禮服",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1062250": {
+   "slot": "pants",
+   "islot": "Pn",
+   "vslot": "Pn",
+   "gender": 2,
+   "name": "網球短褲(男)",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1062251": {
+   "slot": "pants",
+   "islot": "Pn",
+   "vslot": "Pn",
+   "gender": 2,
+   "name": "網球短裙(女)",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1070239": {
+   "slot": "shoes",
+   "islot": "So",
+   "vslot": "So",
+   "gender": 0,
+   "name": "蘿米樂福鞋",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1071255": {
+   "slot": "shoes",
+   "islot": "So",
+   "vslot": "So",
+   "gender": 1,
+   "name": "蘿米鞋",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1072385": {
+   "slot": "shoes",
+   "islot": "So",
+   "vslot": "So",
+   "gender": 2,
+   "name": "純白拖鞋",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1073270": {
+   "slot": "shoes",
+   "islot": "So",
+   "vslot": "So",
+   "gender": -1,
+   "name": "流浪小貓鞋子",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1082728": {
+   "slot": "glove",
+   "islot": "Gv",
+   "vslot": "GlGw",
+   "gender": 2,
+   "name": "流浪小貓貓掌",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1102392": {
+   "slot": "cape",
+   "islot": "Sr",
+   "vslot": "Sr",
+   "gender": 2,
+   "name": "香奈爾古典披風",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1102396": {
+   "slot": "cape",
+   "islot": "Sr",
+   "vslot": "Sr",
+   "gender": 2,
+   "name": "古琪性感披風",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1103092": {
+   "slot": "cape",
+   "islot": "Sr",
+   "vslot": "Sr",
+   "gender": -1,
+   "name": "流浪小貓尾巴",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1702210": {
+   "slot": "weapon",
+   "islot": "Wp",
+   "vslot": "Wp",
+   "gender": 2,
+   "name": "我的聖誕老公公",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1702266": {
+   "slot": "weapon",
+   "islot": "Wp",
+   "vslot": "Wp",
+   "gender": 2,
+   "name": "食神平底鍋",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1702819": {
+   "slot": "weapon",
+   "islot": "Wp",
+   "vslot": "Wp",
+   "gender": 2,
+   "name": "網球拍拍",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1702825": {
+   "slot": "weapon",
+   "islot": "Wp",
+   "vslot": "Wp",
+   "gender": 2,
+   "name": "流浪小貓武器",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  },
+  "1703996": {
+   "slot": "weapon",
+   "islot": "Wp",
+   "vslot": "Wp",
+   "gender": -1,
+   "name": "蘿米公主粉餅",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-20"
+  }
+ },
+ "_comment": "經典版客戶端加密後抽不到的新點裝（cash-items.json 沒有的），由 tools/fetch-fashion-from-regular.py 從正式版客戶端登記；build-fashion-data.py 會併進目錄，同 id 以 cash-items.json 為準。name 是經典版官方寫法（神秘商人機率表）"
+}

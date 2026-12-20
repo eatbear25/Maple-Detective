@@ -53,6 +53,15 @@
 > 共用的點裝 ID 對得上，不是整包時裝都能搬，也**無法列出這次改版新增了哪些經典版時裝**（讀不到加密的經典版）；
 > 要大規模補／對齊時裝目錄得逐件確認 ID（經典版目錄 vs 正式版約 95% 同 ID，臉/髮另走各自字串表）。
 > **跑這支前要先打開 MapleSalon2、確認它讀的是正式版客戶端。**
+>
+> **每期神秘商人的新衣服要補進試衣間**（2026-12-20 站長發現「這期神秘商人的服裝試衣間都沒有」）：
+> 試衣間目錄的來源 `cash-items.json` 是從經典版客戶端抽的，加密後抽不到新衣服。換期後跑
+> `python tools/fetch-fashion-from-regular.py --merchant`，它會挑機率表裡試衣間沒有的衣服（戒指不收），
+> 烤圖＋把部位／佔格／名稱登記進 **`reference-data/cash-items-supplement.json`**（`build-fashion-data.py`
+> 會併進目錄，同 id 以 `cash-items.json` 為準；名稱用機率表上的官方寫法），接著跑 `build-fashion-data.py`、
+> `build-merchant-data.py`。12/17 這期補了 39 件（目錄 8660→8699）。**正式版的佔格也會寫錯**：網球上衣
+> 標 MaPn（上衣＋褲子），照抄會把一起賣的網球短褲蓋掉——修正寫在工具裡的 `SLOT_FIX`；之後遇到上衣標了
+> Pn 工具會印警告，要試穿配褲子確認。**跑完要用瀏覽器試穿抽查**（正式版的圖不一定是經典版的畫法，沒指紋可驗）。
 
 遊戲安裝路徑：`C:\Program Files\Gamania\maplestory_classic`
 
@@ -387,7 +396,8 @@ python tools/download-icons.py                                （一併抓商品
   候選，取了 1052xxx 全身版，對不上就換 overrides 註解裡的另一個 ID。
 - **圖示**：時裝優先用時裝搭配頁烤好的縮圖（`public/icons/fashion/`），其他走 `public/icons/item/`
   （`download-icons.py` 從 maplestory.io 抓，已會跳過 `itemId` 為 null 的）。時裝管線要排在 build-merchant-data
-  前面——但客戶端加密後時裝管線跑不了，這期的新時裝就只走 `item` 圖、18 個聯名品走佔位。
+  前面。客戶端加密後原本的時裝管線跑不了，新衣服改走 `fetch-fashion-from-regular.py --merchant`
+  （見最上面的紅框），跑完再重跑 build-merchant-data 就會換成時裝縮圖。
 - **舊的轉蛋模擬**（19046，2026-08-20~09-10）已整套移除，要復活就從 git 撈 `tools/build-gacha-data.py`、
   `reference-data/gacha-icon-alias.json`、`src/app/gacha/`（最後一版在 commit `cf19414d`）。當時的重點：
   101 個獎品、轉蛋券 `5222222` 20 點/張；Item.json 31 筆同名撞 ID 用「同機率組的連號叢集分數」消歧；

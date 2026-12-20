@@ -51964,6 +51964,240 @@
    "src": "JMS/444",
    "bytes": 1672,
    "score": 1.0
+  },
+  "1002673": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 3847,
+   "score": 1.0
+  },
+  "1002745": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 5311,
+   "score": 1.0
+  },
+  "1003238": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 1730,
+   "score": 1.0
+  },
+  "1004191": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 4765,
+   "score": 1.0
+  },
+  "1005116": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 1543,
+   "score": 1.0
+  },
+  "1005117": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 1618,
+   "score": 1.0
+  },
+  "1005139": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 1844,
+   "score": 1.0
+  },
+  "1007323": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 1214,
+   "score": 1.0
+  },
+  "1042235": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 6783,
+   "score": 1.0
+  },
+  "1042236": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 5675,
+   "score": 1.0
+  },
+  "1042238": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 5253,
+   "score": 1.0
+  },
+  "1042383": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 5932,
+   "score": 1.0
+  },
+  "1042384": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 5932,
+   "score": 1.0
+  },
+  "1050921": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 6282,
+   "score": 1.0
+  },
+  "1052079": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 10434,
+   "score": 1.0
+  },
+  "1052170": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 8763,
+   "score": 1.0
+  },
+  "1052214": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 8064,
+   "score": 1.0
+  },
+  "1052327": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 11160,
+   "score": 1.0
+  },
+  "1052328": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 8595,
+   "score": 1.0
+  },
+  "1052439": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 6623,
+   "score": 1.0
+  },
+  "1052440": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 8130,
+   "score": 1.0
+  },
+  "1052660": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 9463,
+   "score": 1.0
+  },
+  "1053301": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 6675,
+   "score": 1.0
+  },
+  "1056002": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 6279,
+   "score": 1.0
+  },
+  "1062250": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 2821,
+   "score": 1.0
+  },
+  "1062251": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 2563,
+   "score": 1.0
+  },
+  "1070239": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 2796,
+   "score": 1.0
+  },
+  "1071255": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 3229,
+   "score": 1.0
+  },
+  "1072385": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 2325,
+   "score": 1.0
+  },
+  "1073270": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 2738,
+   "score": 1.0
+  },
+  "1082728": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 3900,
+   "score": 1.0
+  },
+  "1102392": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 13625,
+   "score": 1.0
+  },
+  "1102396": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 9907,
+   "score": 1.0
+  },
+  "1103092": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 2536,
+   "score": 1.0
+  },
+  "1702210": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 7698,
+   "score": 1.0
+  },
+  "1702266": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 4320,
+   "score": 1.0
+  },
+  "1702819": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 32331,
+   "score": 1.0
+  },
+  "1702825": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 86361,
+   "score": 1.0
+  },
+  "1703996": {
+   "state": "ok",
+   "src": "TWMS/local",
+   "bytes": 97454,
+   "score": 1.0
   }
  }
 }
