@@ -50,7 +50,20 @@ cash-items.json 為準）。部位照資料夾、佔格照正式版 info、性�
   - 臉型：只取 2 開頭的（5 開頭是正式版後來的延伸版，經典版一個都沒收），同名有好幾組時取編號最小
     的一組；男、女兩邊都列的（泉水、開朗）取最小的兩組，再展開 8 色（百位數 0–7）。
 
-用法（**要先把 MapleSalon2 打開、而且它設定讀的是正式版客戶端**）：
+**經典版有沒有這件，以明文目錄為準**（2026-12-21）：`reference-data/client-catalog/` 是
+`snapshot-catalog.py` 從經典版目錄檔存的檔名清單，檔名就是道具編號。名稱比對只在「目錄裡有的編號」
+裡面挑，同名好幾組時才不會挑到經典版沒有的那組——12/20 沒核對，高傲精靈臉型補成 20049（經典版是
+21047）、月妙面具補成 1005056（經典版沒有這個編號），已換掉／拿掉。
+
+  - `--catalog`：把目錄裡有、試衣間還沒有的點裝**一次補齊**（12/21 補了 1,584 件）。目錄只有編號，
+    名稱用正式版的；拿加密前就知道名字的 8,340 件對過，約 98% 一致。同時輸出
+    `client-catalog/identified-<版本>.csv`（每個新編號是什麼、查不到的也列出來）。
+    收錄規則跟以前一樣只收點裝（正式版 info.cash=1），不收戒指與勳章。
+  - 本體是空圖、外觀在道具特效層（Effect/ItemEff）的披風與帽子，一併從正式版烤到 fx-v1/。
+
+用法（**要先把 MapleSalon2 打開、按「載入」，而且它讀的是正式版客戶端**）：
+    python tools/snapshot-catalog.py                       # 遊戲更新後先跑，目錄才是最新的
+    python tools/fetch-fashion-from-regular.py --catalog   # 目錄裡的新編號全部補齊（約幾分鐘，中斷重跑會接著補）
     python tools/fetch-fashion-from-regular.py --merchant  # 神秘商人機率表裡、試衣間還沒有的衣服、髮型、臉型（每期跑一次）
     python tools/fetch-fashion-from-regular.py --event 18945 18938  # 閃亮彗星＋皇家美容院（每期跑一次）
     python tools/fetch-fashion-from-regular.py --event 18945 --dry-run  # 只列出會補哪些，不烤
@@ -61,8 +74,7 @@ cash-items.json 為準）。部位照資料夾、佔格照正式版 info、性�
 再跑 `python tools/build-merchant-data.py`（神秘商人改用時裝縮圖）。
 
 **限制**：正式版的圖不一定是經典版的畫法（經典版有些用的是大改版以前的舊圖，見 CLAUDE.md
-「時裝與特效」），經典版加密後沒辦法比指紋驗證，看起來不對要人工確認。道具特效層（ItemEff）
-也還沒從正式版抽。
+「時裝與特效」），經典版加密後沒辦法比指紋驗證，看起來不對要人工確認。
 
 找 MapleSalon2 的埠（動態）：PowerShell
     Get-NetTCPConnection -State Listen | ? {(Get-Process -Id $_.OwningProcess).Name -eq 'maplesalon2'}
@@ -70,15 +82,22 @@ cash-items.json 為準）。部位照資料夾、佔格照正式版 info、性�
 
 import argparse
 import base64
+import csv
+import glob
 import html
+import http.client
 import importlib.util
 import io
 import json
 import os
 import re
 import sys
+import threading
+import time
 import unicodedata
+import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 
 from PIL import Image
@@ -102,6 +121,11 @@ def _load_tool(name, filename):
 # 沿用 fetch-fashion-assets.py 的烤圖與輸出、extract-cash-items.py 的部位對照與性別規則
 ffa = _load_tool("ffa", "fetch-fashion-assets.py")
 eci = _load_tool("eci", "extract-cash-items.py")
+# 特效層的動作整理與輸出格式跟 fetch-item-effects.py 共用
+fie = _load_tool("fie", "fetch-item-effects.py")
+
+CATALOG_DIR = os.path.join(REF, "client-catalog")
+WORKERS = 8
 
 # maplestory.io 都查無、長期畫不出來的經典版時裝（CLAUDE.md 記的那 10 件）
 DEFAULT_ITEMS = [1002822, 26090] + list(range(57068, 57769, 100))
@@ -116,6 +140,7 @@ HEADERS = {"User-Agent": "maple-detective/1.0 (fan site asset fetch)"}
 SLOT_FIX = {
     1042383: ("Ma", "Ma"),  # 網球上衣(男)
     1042384: ("Ma", "Ma"),  # 網球上衣(女)
+    1042187: ("Ma", "Ma"),  # 粉紅針織上衣（2026-12-21，圖一樣只到腰）
 }
 
 EVENT_API = "https://maplestoryclassic-event.beanfun.com/api/EventAd/GetDetail?EventADID={}"
@@ -126,7 +151,6 @@ NAME_ALIASES = {
     "夏娃的雅特里耶禮服": 1053270,  # 正式版：夏娃的雅特里耶秘書機器人禮服
     "情人套頭T恤": 1048000,  # 正式版：情人套頭T
     "超級除雪鏟": 1702571,  # 正式版：超級的除雪鏟
-    "月妙面具": 1005056,  # 正式版：影展月妙面具（正式版裡唯一叫「月妙面具」的帽子）
 }
 
 
@@ -150,19 +174,46 @@ def folder_for(iid):
     return ""
 
 
+_local = threading.local()
+
+
+def api_get(api, path):
+    """向 MapleSalon2 要一個節點；404 回 None，其他錯誤重試後丟出去（不能默默少一張圖）。
+
+    每條執行緒重用同一條連線：整批補的時候有十幾萬個請求，每次都開新連線會把 Windows 的埠用光。
+    """
+    host = urllib.parse.urlsplit(api).netloc
+    for attempt in range(3):
+        conn = getattr(_local, "conn", None)
+        if conn is None:
+            conn = _local.conn = http.client.HTTPConnection(host, timeout=40)
+        try:
+            conn.request("GET", urllib.parse.quote(path, safe="/?=&"), headers=HEADERS)
+            res = conn.getresponse()
+            body = res.read()
+        except (OSError, http.client.HTTPException):
+            conn.close()
+            _local.conn = None
+            if attempt == 2:
+                raise
+            time.sleep(0.5)
+            continue
+        if res.status == 200:
+            return body
+        if res.status == 404:
+            return None
+        raise RuntimeError(f"{path} 回 {res.status}：{body[:80]!r}")
+
+
 def get_json(api, path):
-    url = f"{api}/node/json/{path}?force_parse=true&simple=true"
-    with urllib.request.urlopen(urllib.request.Request(url, headers=HEADERS), timeout=40) as r:
-        return json.load(r)
+    body = api_get(api, f"/node/json/{path}?force_parse=true&simple=true")
+    if body is None:
+        raise LookupError(f"正式版沒有 {path}")
+    return json.loads(body)
 
 
 def get_image_bytes(api, path):
-    url = f"{api}/node/image/{path}?force_parse=true"
-    try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers=HEADERS), timeout=40) as r:
-            return r.read()
-    except Exception:
-        return None
+    return api_get(api, f"/node/image/{path}?force_parse=true")
 
 
 def get_image_b64(api, path, cache):
@@ -210,17 +261,23 @@ def build_book(api, path, node, cache):
         for part_name, part in (frame or {}).items():
             if not is_part(part):
                 continue
-            sub = f"{path}/{fkey}/{part_name}" if fkey is not None else f"{path}/{part_name}"
+            # 很多格共用同一張圖（_outlink 指到同一處），直接照連結要，同一張只抓一次
+            sub = part.get("_outlink") or (
+                f"{path}/{fkey}/{part_name}" if fkey is not None else f"{path}/{part_name}")
             img = get_image_b64(api, sub, cache)
             if not img:
                 continue
             origin = part.get("origin") or {}
             amap = part.get("map") if isinstance(part.get("map"), dict) else None
+            # 少數道具（將軍帽、鐵臂…）把 z 誤放在 map 裡面，錨點只收座標、z 拿出來用
+            z = part.get("z") or (amap or {}).get("z")
+            if amap is not None:
+                amap = {k: v for k, v in amap.items() if isinstance(v, dict)}
             effects[part_name] = {
                 "image": img,
                 "origin": {"x": origin.get("x", 0), "y": origin.get("y", 0)},
                 "mapOffset": amap,  # bake 會轉成 {anchor:[x,y]}；None 與 {} 行為不同，照留
-                "position": part.get("z"),
+                "position": z,
             }
         frames.append({"effects": effects})
     return {"frames": frames} if any(f["effects"] for f in frames) else None
@@ -298,10 +355,20 @@ def merchant_coupons():
     return entries
 
 
+def client_catalog():
+    """最新一份經典版目錄快照 → (檔名, {資料夾: [itemId]})。只收 Character 底下、檔名是編號的。"""
+    files = glob.glob(os.path.join(CATALOG_DIR, "*.json"))
+    if not files:
+        sys.exit("沒有目錄快照，先跑 python tools/snapshot-catalog.py")
+    snaps = [(load_json(p, {}), os.path.basename(p)[:-5]) for p in files]
+    snap, name = max(snaps, key=lambda s: s[0]["meta"]["modified"])
+    return name, {g.removeprefix("Character/"): [int(x) for x in ids if x.isdigit()]
+                  for g, ids in snap["groups"].items() if g.startswith("Character/")}
+
+
 def regular_names(api):
-    """正式版 /string/equip → {id: 名稱}（手動指定 id、又不是神秘商人商品時才用）。"""
-    with urllib.request.urlopen(urllib.request.Request(api + "/string/equip", headers=HEADERS), timeout=60) as r:
-        rows = json.load(r)
+    """正式版 /string/equip → {id: 名稱}。"""
+    rows = json.loads(api_get(api, "/string/equip"))
     names = {}
     for row in rows:
         try:
@@ -309,6 +376,20 @@ def regular_names(api):
         except (ValueError, TypeError, IndexError):
             pass
     return names
+
+
+def readable(name):
+    """正式版的名字能不能直接給玩家看：沒翻譯的（"null"、韓文）不行。"""
+    return bool(name) and name != "null" and not re.search("[\uac00-\ud7a3]", name)
+
+
+def tidy_name(iid, reg):
+    """髮型的顏色照試衣間既有的寫法（正式版有「褐色」「粽色」、紅色那件甚至沒寫顏色）。"""
+    name = reg.get(iid)
+    base = reg.get(iid // 10 * 10) or ""
+    if iid // 10000 in (3, 4, 6, 7) and iid % 10 < 8 and base.startswith("黑色"):
+        return HAIR_COLORS[iid % 10] + base[2:]
+    return name
 
 
 def norm_name(s):
@@ -412,54 +493,176 @@ def resolve_event_names(entries, reg, known):
     return picked, unresolved
 
 
+def _blank_png():
+    buf = io.BytesIO()
+    Image.new("RGBA", (1, 1)).save(buf, "PNG")
+    return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+BLANK_PNG = _blank_png()
+
+
+def simple_to_client(node):
+    """正式版 JSON 節點 → fetch-item-effects.client_plan() 吃的形狀（圖標 _canvas、連結包成 Link）。"""
+    if isinstance(node, str):
+        return fie.Link(node) if node.startswith("../") else node
+    if not isinstance(node, dict):
+        return node
+    if "width" in node and "height" in node:
+        origin = node.get("origin") or {}
+        return {"_canvas": True, "origin": [origin.get("x", 0), origin.get("y", 0)], "delay": node.get("delay"),
+                **({"$outlink": node["_outlink"]} if node.get("_outlink") else {})}
+    return {k: simple_to_client(v) for k, v in node.items()}
+
+
+def bake_effect(api, iid, node, keep):
+    """道具特效層（ItemEff）烤成 fx-v1/<id>.json；沒有可畫的就回 None。"""
+    if not isinstance(node, dict) or "effect" not in node:
+        return None  # 情侶特效那類
+    books, act, canvases = fie.client_plan({str(iid): simple_to_client(node)}, iid, keep)
+    if not books:
+        return None
+    pixels = {}
+    for source in {c["_pixels"] for c in canvases.values()}:
+        raw = get_image_bytes(api, source[1:] if source.startswith("/") else f"{fie.IMG}/{source}")
+        if not raw:
+            raise LookupError(f"特效層少一張圖 {source}")
+        pixels[source] = raw
+    raw = json.dumps(fie.bake(books, act, canvases, pixels), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    with open(os.path.join(fie.OUT_DIR, f"{iid}.json"), "wb") as f:
+        f.write(raw)
+    return {"state": "ok", "src": "TWMS/local", "bytes": len(raw), "books": len(books), "frames": len(canvases)}
+
+
+def process(api, iid, keep, effects):
+    """烤一件。回傳 {"info", "entry"（coverage）, "fx"（特效層 coverage 或 None）}；失敗丟例外。"""
+    folder = folder_for(iid)
+    data, info, base = build_data(api, iid, folder, keep, {})
+    if iid in SLOT_FIX:
+        info["islot"], info["vslot"] = SLOT_FIX[iid]
+    elif folder == "Coat/" and "Pn" in (info.get("vslot") or ""):
+        print(f"  !! 上衣 {iid} 正式版標 {info['vslot']}（會把褲子蓋掉）。試穿配一件褲子看看，"
+              "圖只畫到腰的話加進 SLOT_FIX 重跑")
+    fx = bake_effect(api, iid, effects.get(str(iid)), keep)
+    drawn = bool(data["frameBooks"] or data["frameBooksPerWeaponType"])
+    if not drawn and not fx:
+        raise LookupError("頁面選得到的動作都沒有圖")
+    if not drawn:
+        # 本體是空圖、外觀全在特效層（鳳凰假髮）：墊一張 1×1 空圖，跟森林護者帽子同一種格式。
+        # 不能標 transparent——前端會當成「穿上不會顯示」，連特效層都不抓
+        data["frameBooks"]["default"] = {"frames": [{"effects": {"default": {
+            "image": BLANK_PNG, "origin": {"x": 0, "y": 0}, "mapOffset": {"brow": {"x": 0, "y": 0}},
+            "position": eci.SLOTS[folder.rstrip("/")]}}}]}
+    baked = ffa.save_baked(iid, data, keep, info, get_icon_png(api, base))
+    entry = {"state": "ok", "src": "TWMS/local", "bytes": baked["bytes"], "score": 1.0}
+    return {"info": info, "entry": entry, "fx": fx}
+
+
+def catalog_items(api, cash, supplement, reg):
+    """目錄裡有、試衣間還沒有的點裝 → {id: 名稱}，並寫出 identified-<版本>.csv。"""
+    version, folders = client_catalog()
+    old = {i: (n.get("name") or "").strip() for i, n in
+           load_json(os.path.join(REF, "name-tables", "Item.json"), {}).items() if isinstance(n, dict)}
+    before = set(cash) | set(load_json(os.path.join(REF, "equip-info.json"), {"equips": {}})["equips"])
+    rows, picked = [], {}
+    todo = [(f, i) for f, ids in folders.items() for i in sorted(ids) if str(i) not in before]
+
+    def cash_of(job):
+        folder, iid = job
+        try:
+            tree = get_json(api, f"Character/{folder}/{iid:08d}.img")
+        except LookupError:
+            return "none"
+        return (tree.get("info") or {}).get("cash") if set(tree) - {"info"} else "empty"
+
+    with ThreadPoolExecutor(WORKERS) as pool:
+        flags = list(pool.map(cash_of, todo))
+    for (folder, iid), flag in zip(todo, flags):
+        done = supplement.get(str(iid))
+        name = old.get(str(iid)) or (done or {}).get("name") or tidy_name(iid, reg) or ""
+        wearable = eci.SLOTS.get(folder) not in (None, "ring") and not 1120000 <= iid < 1200000
+        if done:
+            state = "已在試衣間"
+        elif not wearable:
+            state = "不是試衣間的部位"
+        elif flag == "none":
+            state = "正式版沒有這件"
+        elif flag == "empty":
+            state = "正式版沒有圖"
+        elif not readable(name):
+            state = "正式版沒有中文名"
+        elif str(flag) != "1":
+            state = "不是點裝"
+        else:
+            state = "補進試衣間"
+            picked[iid] = name
+        rows.append([iid, folder, name if readable(name) else "", state])
+    out = os.path.join(CATALOG_DIR, f"identified-{version}.csv")
+    with open(out, "w", encoding="utf-8-sig", newline="") as f:
+        csv.writer(f).writerows([["編號", "資料夾", "名稱", "狀態"], *rows])
+    tally = {}
+    for row in rows:
+        tally[row[3]] = tally.get(row[3], 0) + 1
+    print(f"目錄 {version} 裡加密前沒看過的編號 {len(rows)} 個：{tally}\n→ {out}")
+    return picked
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("ids", nargs="*", type=int, help="要補的 itemId（省略＝預設那 10 件）")
     ap.add_argument("--api", default="http://127.0.0.1:14878", help="MapleSalon2 本機服務網址")
+    ap.add_argument("--catalog", action="store_true", help="經典版目錄裡有、試衣間還沒有的點裝全部補齊")
     ap.add_argument("--merchant", action="store_true", help="補神秘商人機率表裡、試衣間還沒有的衣服與髮型券／整形券的造型")
     ap.add_argument("--event", nargs="+", type=int, metavar="EVENT_AD_ID",
                     help="補官方機率頁裡、試衣間還沒有的時裝（閃亮彗星 18945、皇家美容院 18938）")
-    ap.add_argument("--dry-run", action="store_true", help="只列出會補哪些，不烤也不寫檔")
+    ap.add_argument("--dry-run", action="store_true", help="只列出會補哪些，不烤")
     args = ap.parse_args()
     api = args.api.rstrip("/")
 
-    # 先確認服務活著
+    # 先確認服務活著、而且客戶端已經載入
     try:
-        with urllib.request.urlopen(urllib.request.Request(api + "/", headers=HEADERS), timeout=10) as r:
-            r.read()
+        reg_names = regular_names(api)
     except Exception as e:
-        sys.exit(f"連不上 MapleSalon2 本機服務 {api}（{e}）。請先打開 MapleSalon2、確認它讀的是正式版客戶端，"
+        sys.exit(f"MapleSalon2 本機服務 {api} 還不能用（{e}）。請打開 MapleSalon2、選正式版的 Base.wz 按「載入」，"
                  "再用 docstring 裡的 PowerShell 找它的埠，用 --api 指定。")
+    # 比名稱時只看經典版目錄裡真的有的編號（見 docstring）
+    in_client = {i for ids in client_catalog()[1].values() for i in ids}
+    reg_in_client = {i: n for i, n in reg_names.items() if i in in_client}
 
     cash = load_json(CASH_PATH, {"items": {}})["items"]
     supplement = load_json(SUPPLEMENT_PATH, {"items": {}})
     supplement.setdefault("items", {})
     known = set(cash) | set(supplement["items"])
-    given_names, reg_names = {}, None
+    given_names = {}
     if args.merchant:
         found = merchant_outfits(known)
+        absent = {i: n for i, n in found.items() if i not in in_client}
+        if absent:
+            print(f"  !! 編號不在經典版目錄裡、不補（merchant-id-overrides.json 可能認錯）：{absent}")
+        found = {i: n for i, n in found.items() if i in in_client}
         print(f"神秘商人機率表裡、試衣間還沒有的衣服：{len(found)} 件")
         given_names.update(found)
-        reg_names = regular_names(api)
-        found, unresolved = resolve_event_names(merchant_coupons(), reg_names, known)
+        found, unresolved = resolve_event_names(merchant_coupons(), reg_in_client, known)
         print(f"神秘商人的髮型券／整形券、試衣間還沒有的：{len(found)} 件（每個顏色算一件）")
         if unresolved:
             print(f"  !! 正式版找不到、沒補的 {len(unresolved)} 個：{'、'.join(unresolved)}")
         given_names.update(found)
     if args.event:
-        reg_names = reg_names or regular_names(api)
         entries = []
         for event_id in args.event:
             got = event_names(event_id)
             print(f"機率頁 {event_id}：{len(got)} 個名稱")
             entries += got
-        found, unresolved = resolve_event_names(entries, reg_names, known)
+        found, unresolved = resolve_event_names(entries, reg_in_client, known)
         found = {i: n for i, n in found.items() if str(i) not in known}
         print(f"機率頁裡、試衣間還沒有的：{len(found)} 件（髮型／臉型每個顏色算一件）")
         if unresolved:
             print(f"  正式版找不到、沒補的 {len(unresolved)} 個：{'、'.join(unresolved)}")
         given_names.update(found)
-    if args.merchant or args.event:
+    if args.catalog:
+        for iid, name in catalog_items(api, cash, supplement["items"], reg_names).items():
+            given_names.setdefault(iid, name)  # 官方機率表的寫法優先
+    if args.merchant or args.event or args.catalog:
         ids = sorted(given_names)
         if args.dry_run:
             for iid in ids:
@@ -475,63 +678,60 @@ def main():
     os.makedirs(ffa.ICON_DIR, exist_ok=True)
     coverage = ffa.load(ffa.COVERAGE_PATH) if hasattr(ffa, "load") else json.load(open(ffa.COVERAGE_PATH, encoding="utf-8"))
 
+    fx_coverage = load_json(fie.COVERAGE_PATH, {"meta": {}, "items": {}})
+    os.makedirs(fie.OUT_DIR, exist_ok=True)
+    effects = get_json(api, fie.IMG)
     today = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d")
-    ok, added, miss = 0, 0, []
-    for iid in ids:
-        folder = folder_for(iid)
-        cache = {}
-        try:
-            data, info, base = build_data(api, iid, folder, keep, cache)
-        except Exception as e:
-            miss.append((iid, f"讀取失敗 {e}"))
-            continue
-        if not data["frameBooks"] and not data["frameBooksPerWeaponType"]:
-            miss.append((iid, "正式版沒有這件（或動作都空）"))
-            continue
-        if iid in SLOT_FIX:
-            info["islot"], info["vslot"] = SLOT_FIX[iid]
-        elif folder == "Coat/" and "Pn" in (info.get("vslot") or ""):
-            print(f"  !! 上衣 {iid} 正式版標 {info['vslot']}（會把褲子蓋掉）。試穿配一件褲子看看，"
-                  "圖只畫到腰的話加進 SLOT_FIX 重跑")
-        entry = ffa.save_baked(iid, data, keep, info, get_icon_png(api, base))
-        coverage["items"][str(iid)] = {"state": "ok", "src": "TWMS/local",
-                                       "bytes": entry["bytes"], "score": 1.0}
-        acts = len(data["frameBooks"]) or len({a for b in data["frameBooksPerWeaponType"].values() for a in b})
-        ok += 1
-        print(f"OK  {iid}  {folder:<10} 動作 {acts:<2} info={info}  -> v1/{iid}.json")
 
-        # 經典版客戶端的目錄沒有這件 → 登記進補充清單，build-fashion-data.py 才會列進試衣間
-        if str(iid) not in cash:
-            slot = eci.SLOTS.get(folder.rstrip("/"))
-            if not slot:
-                miss.append((iid, f"資料夾 {folder} 不是試衣間的部位，沒登記進目錄"))
+    def save():
+        with open(ffa.COVERAGE_PATH, "w", encoding="utf-8") as f:
+            json.dump(coverage, f, ensure_ascii=False, indent=1)
+        fx_coverage["items"] = dict(sorted(fx_coverage["items"].items(), key=lambda kv: int(kv[0])))
+        with open(fie.COVERAGE_PATH, "w", encoding="utf-8") as f:
+            json.dump(fx_coverage, f, ensure_ascii=False, indent=1)
+        if supplement["items"]:
+            supplement["_comment"] = (
+                "經典版客戶端加密後抽不到的新點裝（cash-items.json 沒有的），由 "
+                "tools/fetch-fashion-from-regular.py 從正式版客戶端登記；build-fashion-data.py 會併進目錄，"
+                "同 id 以 cash-items.json 為準。name 優先用經典版官方寫法（神秘商人／閃亮彗星／皇家美容院的機率表），"
+                "官方頁沒列的用正式版名稱"
+            )
+            supplement["items"] = dict(sorted(supplement["items"].items(), key=lambda kv: int(kv[0])))
+            with open(SUPPLEMENT_PATH, "w", encoding="utf-8") as f:
+                json.dump(supplement, f, ensure_ascii=False, indent=1)
+
+    ok, added, with_fx, miss, started = 0, 0, 0, [], time.time()
+    with ThreadPoolExecutor(WORKERS) as pool:
+        futures = {pool.submit(process, api, iid, keep, effects): iid for iid in ids}
+        for n, future in enumerate(as_completed(futures), 1):
+            iid = futures[future]
+            try:
+                done = future.result()
+            except Exception as e:  # noqa: BLE001  一件壞掉不要拖垮整批
+                miss.append((iid, f"{type(e).__name__}: {e}"))
                 continue
-            # 已登記過的沿用原本的名字（第一次多半是 --merchant 帶進來的官方寫法）
-            name = given_names.get(iid) or (supplement["items"].get(str(iid)) or {}).get("name")
-            if not name:
-                if reg_names is None:
-                    reg_names = regular_names(api)
-                name = reg_names.get(iid) or f"#{iid}"
-            row = {"slot": slot, "islot": info["islot"], "vslot": info["vslot"],
-                   "gender": eci.guess_gender(iid), "name": name,
-                   "src": "正式版客戶端（MapleSalon2）", "added": today}
-            if str(iid) not in supplement["items"]:
-                added += 1
-            supplement["items"][str(iid)] = row
+            ok += 1
+            info, slot = done["info"], eci.SLOTS.get(folder_for(iid).rstrip("/"))
+            coverage["items"][str(iid)] = done["entry"]
+            if done["fx"]:
+                fx_coverage["items"][str(iid)] = done["fx"]
+                with_fx += 1
+            # 經典版客戶端的目錄沒有這件 → 登記進補充清單，build-fashion-data.py 才會列進試衣間
+            if str(iid) not in cash:
+                # 已登記過的沿用原本的名字（第一次多半是 --merchant 帶進來的官方寫法）
+                name = given_names.get(iid) or (supplement["items"].get(str(iid)) or {}).get("name")
+                if str(iid) not in supplement["items"]:
+                    added += 1
+                supplement["items"][str(iid)] = {
+                    "slot": slot, "islot": info["islot"], "vslot": info["vslot"],
+                    "gender": eci.guess_gender(iid), "name": name or tidy_name(iid, reg_names) or f"#{iid}",
+                    "src": "正式版客戶端（MapleSalon2）", "added": today}
+            if n % 200 == 0 or n == len(ids):
+                save()  # 中斷的話重跑會接著補
+                print(f"[{n}/{len(ids)}] {time.time() - started:.0f} 秒", flush=True)
+    save()
 
-    with open(ffa.COVERAGE_PATH, "w", encoding="utf-8") as f:
-        json.dump(coverage, f, ensure_ascii=False, indent=1)
-    if supplement["items"]:
-        supplement["_comment"] = (
-            "經典版客戶端加密後抽不到的新點裝（cash-items.json 沒有的），由 "
-            "tools/fetch-fashion-from-regular.py 從正式版客戶端登記；build-fashion-data.py 會併進目錄，"
-            "同 id 以 cash-items.json 為準。name 是經典版官方寫法（神秘商人／閃亮彗星／皇家美容院的機率表）"
-        )
-        supplement["items"] = dict(sorted(supplement["items"].items(), key=lambda kv: int(kv[0])))
-        with open(SUPPLEMENT_PATH, "w", encoding="utf-8") as f:
-            json.dump(supplement, f, ensure_ascii=False, indent=1)
-
-    print(f"\n補好 {ok} 件（新登記進目錄 {added} 件）；coverage 已更新。缺 {len(miss)}：")
+    print(f"\n補好 {ok} 件（新登記進目錄 {added} 件、有特效層 {with_fx} 件）；coverage 已更新。缺 {len(miss)}：")
     for iid, why in miss:
         print(f"  {iid}: {why}")
     print("接著跑：python tools/build-fashion-data.py，再跑 python tools/build-merchant-data.py")
