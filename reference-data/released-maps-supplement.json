@@ -1,0 +1,17 @@
+{
+ "_comment": "經典版客戶端 2026-12-17（V003）加密後，name-tables/Map.json 停在改版前，之後才開放的地圖要人工登記在這裡。build-site-data.py 把這些地圖當成「客戶端有名字」＝現行版本（怪物的實裝判斷、地圖名稱都吃它）。依據寫在 source（官方改版公告）。street/name 有寫的會蓋過 map-supplement.json（maplestory.io）的名字，沒寫就沿用它。",
+ "maps": {
+  "211042000": {"source": "V003 改版內容（eventAdId 20496）：新地區—試煉洞窟"},
+  "211042100": {"source": "V003 改版內容（eventAdId 20496）：新地區—試煉洞窟"},
+  "211042200": {"source": "V003 改版內容（eventAdId 20496）：新地區—試煉洞窟"},
+  "211042300": {"source": "V003 改版內容（eventAdId 20496）：新地區—試煉洞窟"},
+  "211042400": {"source": "V003 改版內容（eventAdId 20496）：新地區—試煉洞窟"},
+  "280020000": {"source": "V003 改版內容（eventAdId 20496）：阿杜比斯的試煉"},
+  "280030000": {
+   "source": "V003 改版內容（eventAdId 20496）：新BOSS—殘暴炎魔",
+   "street": "最後的任務",
+   "name": "殘暴炎魔的祭壇",
+   "_name": "maplestory.io（TMS/209）寫「混沌殘暴炎魔的祭壇」，混沌版是後來才加的，經典版公告只叫殘暴炎魔"
+  }
+ }
+}

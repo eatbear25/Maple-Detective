@@ -144,6 +144,78 @@
    "src": "正式版客戶端（MapleSalon2）",
    "added": "2026-12-20"
   },
+  "22064": {
+   "slot": "face",
+   "islot": "Fc",
+   "vslot": "Fc",
+   "gender": -1,
+   "name": "蘿米臉型",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-21"
+  },
+  "22164": {
+   "slot": "face",
+   "islot": "Fc",
+   "vslot": "Fc",
+   "gender": -1,
+   "name": "蘿米臉型",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-21"
+  },
+  "22264": {
+   "slot": "face",
+   "islot": "Fc",
+   "vslot": "Fc",
+   "gender": -1,
+   "name": "蘿米臉型",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-21"
+  },
+  "22364": {
+   "slot": "face",
+   "islot": "Fc",
+   "vslot": "Fc",
+   "gender": -1,
+   "name": "蘿米臉型",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-21"
+  },
+  "22464": {
+   "slot": "face",
+   "islot": "Fc",
+   "vslot": "Fc",
+   "gender": -1,
+   "name": "蘿米臉型",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-21"
+  },
+  "22564": {
+   "slot": "face",
+   "islot": "Fc",
+   "vslot": "Fc",
+   "gender": -1,
+   "name": "蘿米臉型",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-21"
+  },
+  "22664": {
+   "slot": "face",
+   "islot": "Fc",
+   "vslot": "Fc",
+   "gender": -1,
+   "name": "蘿米臉型",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-21"
+  },
+  "22764": {
+   "slot": "face",
+   "islot": "Fc",
+   "vslot": "Fc",
+   "gender": -1,
+   "name": "蘿米臉型",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-21"
+  },
   "23003": {
    "slot": "face",
    "islot": "Fc",
@@ -1871,6 +1943,78 @@
    "name": "棕色上學髮型",
    "src": "正式版客戶端（MapleSalon2）",
    "added": "2026-12-20"
+  },
+  "42770": {
+   "slot": "hair",
+   "islot": "Hr",
+   "vslot": "H1H2H3H4H5H6HfHsHb",
+   "gender": -1,
+   "name": "黑色蘿米髮型",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-21"
+  },
+  "42771": {
+   "slot": "hair",
+   "islot": "Hr",
+   "vslot": "H1H2H3H4H5H6HfHsHb",
+   "gender": -1,
+   "name": "紅色蘿米髮型",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-21"
+  },
+  "42772": {
+   "slot": "hair",
+   "islot": "Hr",
+   "vslot": "H1H2H3H4H5H6HfHsHb",
+   "gender": -1,
+   "name": "橘色蘿米髮型",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-21"
+  },
+  "42773": {
+   "slot": "hair",
+   "islot": "Hr",
+   "vslot": "H1H2H3H4H5H6HfHsHb",
+   "gender": -1,
+   "name": "黃色蘿米髮型",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-21"
+  },
+  "42774": {
+   "slot": "hair",
+   "islot": "Hr",
+   "vslot": "H1H2H3H4H5H6HfHsHb",
+   "gender": -1,
+   "name": "綠色蘿米髮型",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-21"
+  },
+  "42775": {
+   "slot": "hair",
+   "islot": "Hr",
+   "vslot": "H1H2H3H4H5H6HfHsHb",
+   "gender": -1,
+   "name": "藍色蘿米髮型",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-21"
+  },
+  "42776": {
+   "slot": "hair",
+   "islot": "Hr",
+   "vslot": "H1H2H3H4H5H6HfHsHb",
+   "gender": -1,
+   "name": "紫色蘿米髮型",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-21"
+  },
+  "42777": {
+   "slot": "hair",
+   "islot": "Hr",
+   "vslot": "H1H2H3H4H5H6HfHsHb",
+   "gender": -1,
+   "name": "棕色蘿米髮型",
+   "src": "正式版客戶端（MapleSalon2）",
+   "added": "2026-12-21"
   },
   "43320": {
    "slot": "hair",
