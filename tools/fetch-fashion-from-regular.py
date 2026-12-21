@@ -31,7 +31,9 @@ cash-items.json 為準）。部位照資料夾、佔格照正式版 info、性�
 名字，手動指定的 id 才退回正式版字串表（髮型與臉型每個顏色的名字不在機率表上，一律用正式版的）。
 
 **新衣服的清單從哪來**（經典版客戶端讀不到，2026-12-20 查過）：
-  - `--merchant`：神秘商人，讀 `merchant.json`（`fetch-gacha-odds.py` 抓的官方機率表）。
+  - `--merchant`：神秘商人，讀 `merchant.json`（`fetch-gacha-odds.py` 抓的官方機率表）。髮型與臉型
+    在表上是**券**（「蘿米髮型券」「蘿米整形券」，分類是 utility 不是 outfit），`merchant_coupons()`
+    換成「黑色蘿米髮型」「蘿米臉型」再照下面機率頁的規則比對、展開 8 色。
   - `--event <eventAdId>`：直接讀官方機率頁（`/api/EventAd/GetDetail`）。**閃亮／璀璨彗星是 18945、
     皇家美容院是 18938**（入口在神秘商人機率頁的 links，網址每期沿用、換內容）。只服務當期，
     **每期換期都要跑**，過期就撈不到了。
@@ -49,7 +51,7 @@ cash-items.json 為準）。部位照資料夾、佔格照正式版 info、性�
     的一組；男、女兩邊都列的（泉水、開朗）取最小的兩組，再展開 8 色（百位數 0–7）。
 
 用法（**要先把 MapleSalon2 打開、而且它設定讀的是正式版客戶端**）：
-    python tools/fetch-fashion-from-regular.py --merchant  # 神秘商人機率表裡、試衣間還沒有的衣服（每期跑一次）
+    python tools/fetch-fashion-from-regular.py --merchant  # 神秘商人機率表裡、試衣間還沒有的衣服、髮型、臉型（每期跑一次）
     python tools/fetch-fashion-from-regular.py --event 18945 18938  # 閃亮彗星＋皇家美容院（每期跑一次）
     python tools/fetch-fashion-from-regular.py --event 18945 --dry-run  # 只列出會補哪些，不烤
     python tools/fetch-fashion-from-regular.py             # 補預設那批（maplestory.io 都沒有的 10 件）
@@ -280,6 +282,22 @@ def merchant_outfits(known):
     return picked
 
 
+def merchant_coupons():
+    """神秘商人賣的髮型券／整形券 → [(髮型或臉型名稱, None)]，給 resolve_event_names() 用。
+
+    只認「○○髮型券」「○○整形券」這種指定單一造型的券；沒有名字的（「髮型券」）不知道是哪款，不算。
+    """
+    merchant = load_json(MERCHANT_PATH, {"pools": []})
+    entries = []
+    for pool in merchant["pools"]:
+        for prize in pool["prizes"]:
+            coupon = re.fullmatch(r"(.+)(髮型|整形)券", norm_name(prize["name"]))
+            if coupon:
+                style, kind = coupon.groups()
+                entries.append((f"黑色{style}髮型" if kind == "髮型" else f"{style}臉型", None))
+    return entries
+
+
 def regular_names(api):
     """正式版 /string/equip → {id: 名稱}（手動指定 id、又不是神秘商人商品時才用）。"""
     with urllib.request.urlopen(urllib.request.Request(api + "/string/equip", headers=HEADERS), timeout=60) as r:
@@ -398,7 +416,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("ids", nargs="*", type=int, help="要補的 itemId（省略＝預設那 10 件）")
     ap.add_argument("--api", default="http://127.0.0.1:14878", help="MapleSalon2 本機服務網址")
-    ap.add_argument("--merchant", action="store_true", help="補神秘商人機率表裡、試衣間還沒有的衣服")
+    ap.add_argument("--merchant", action="store_true", help="補神秘商人機率表裡、試衣間還沒有的衣服與髮型券／整形券的造型")
     ap.add_argument("--event", nargs="+", type=int, metavar="EVENT_AD_ID",
                     help="補官方機率頁裡、試衣間還沒有的時裝（閃亮彗星 18945、皇家美容院 18938）")
     ap.add_argument("--dry-run", action="store_true", help="只列出會補哪些，不烤也不寫檔")
@@ -422,8 +440,14 @@ def main():
         found = merchant_outfits(known)
         print(f"神秘商人機率表裡、試衣間還沒有的衣服：{len(found)} 件")
         given_names.update(found)
-    if args.event:
         reg_names = regular_names(api)
+        found, unresolved = resolve_event_names(merchant_coupons(), reg_names, known)
+        print(f"神秘商人的髮型券／整形券、試衣間還沒有的：{len(found)} 件（每個顏色算一件）")
+        if unresolved:
+            print(f"  !! 正式版找不到、沒補的 {len(unresolved)} 個：{'、'.join(unresolved)}")
+        given_names.update(found)
+    if args.event:
+        reg_names = reg_names or regular_names(api)
         entries = []
         for event_id in args.event:
             got = event_names(event_id)

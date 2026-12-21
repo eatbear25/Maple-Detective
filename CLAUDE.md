@@ -64,7 +64,8 @@
 > `python tools/fetch-fashion-from-regular.py --merchant`，它會挑機率表裡試衣間沒有的衣服（戒指不收），
 > 烤圖＋把部位／佔格／名稱登記進 **`reference-data/cash-items-supplement.json`**（`build-fashion-data.py`
 > 會併進目錄，同 id 以 `cash-items.json` 為準；名稱用機率表上的官方寫法），接著跑 `build-fashion-data.py`、
-> `build-merchant-data.py`。12/17 這期補了 39 件（目錄 8660→8699）。**正式版的佔格也會寫錯**：網球上衣
+> `build-merchant-data.py`。12/17 這期補了 39 件（目錄 8660→8699）。**髮型與臉型在機率表上是「○○髮型券／整形券」**
+> （分類是 utility），2026-12-21 站長發現蘿米髮型、臉型漏掉才補進 `--merchant`，會自動展開 8 色（目錄 8936→8952）。**正式版的佔格也會寫錯**：網球上衣
 > 標 MaPn（上衣＋褲子），照抄會把一起賣的網球短褲蓋掉——修正寫在工具裡的 `SLOT_FIX`；之後遇到上衣標了
 > Pn 工具會印警告，要試穿配褲子確認。**跑完要用瀏覽器試穿抽查**（正式版的圖不一定是經典版的畫法，沒指紋可驗）。
 >
