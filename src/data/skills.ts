@@ -1,5 +1,6 @@
 // 真實技能資料（來源：遊戲用戶端 Skill/*.wzjson + 中文名稱表）。
 // 產生流程：extract-skill.py → build-skill-data.py → generated/skills.json
+// 2026-12-17 客戶端加密後的技能調整照官方公告補（reference-data/skill-supplement.json）
 // 圖示：public/icons/skill/<skillId>.png（來源見 reference-data/skill-icon-source.json）
 import data from "./generated/skills.json";
 import { ASSET_BASE_URL } from "@/lib/asset-base";
@@ -15,17 +16,32 @@ export interface Job {
   from: string | null;
 }
 
-/** 每級數值。欄位名沿用 wz 原始名稱，中文標籤見 LEVEL_LABELS。 */
-export interface SkillLevel {
-  mpCon?: number;
-  hpCon?: number;
-  damage?: number;
-  attackCount?: number;
-  mobCount?: number;
-  time?: number;
-  cooltime?: number;
-  prop?: number;
-  mastery?: number;
+/**
+ * 每級數值。欄位名沿用 wz 原始名稱，中文標籤見 LEVEL_LABELS。
+ * null = 這一級有這項數值、但官方沒公布（畫面印「?」）；沒有這個欄位 = 不適用。
+ */
+export type SkillLevel = Partial<
+  Record<
+    | "mpCon"
+    | "hpCon"
+    | "damage"
+    | "attackCount"
+    | "mobCount"
+    | "time"
+    | "cooltime"
+    | "prop"
+    | "mastery",
+    number | null
+  >
+>;
+
+/** 照官方公告補上的技能調整。 */
+export interface SkillUpdate {
+  /** YYYY-MM-DD */
+  date: string;
+  /** 公告網址 */
+  source: string;
+  notes: string[];
 }
 
 export interface Skill {
@@ -41,6 +57,8 @@ export interface Skill {
   masterLevel?: number;
   /** 前置技能 → 需要的等級 */
   req?: Record<string, number>;
+  /** 客戶端加密後的改版調整（資料來自官方公告，不是客戶端） */
+  update?: SkillUpdate;
   /** 每級敘述，index 0 = 1 級 */
   levelDesc: string[];
   /** 每級數值，index 0 = 1 級 */
@@ -107,6 +125,11 @@ export const LEVEL_LABELS: { key: keyof SkillLevel; label: string; unit?: string
  */
 export function levelText(skill: Skill, level: number) {
   return skill.levelDesc[level - 1] || skill.h || "";
+}
+
+/** 有沒有官方沒公布的數值（畫面上要解釋「?」是什麼意思）。 */
+export function hasUnknown(skill: Skill) {
+  return !!skill.update && skill.levelDesc.some((t) => t.includes("?") || t === "官方未公布");
 }
 
 /** 技能說明開頭的「[等級上限：N]」在 UI 另外用徽章顯示，本文不重複。 */

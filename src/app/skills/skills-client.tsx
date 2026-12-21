@@ -16,7 +16,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { NoPrefetchLink as Link } from "@/app/no-prefetch-link";
-import { Search, X, Telescope, Target, ChevronDown, Rows3 } from "lucide-react";
+import { Search, X, Telescope, Target, ChevronDown, Rows3, ExternalLink } from "lucide-react";
 import {
   jobs,
   skills,
@@ -24,6 +24,7 @@ import {
   skillById,
   isReleased,
   cleanDesc,
+  hasUnknown,
   LEVEL_LABELS,
   RELEASED_TIERS,
   FUTURE_TIERS,
@@ -433,6 +434,7 @@ function SkillRow({
               {desc}
             </p>
           )}
+          {skill.update && <UpdateNote skill={skill} />}
           {reqEntries.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] text-[var(--text-muted)]">前置</span>
@@ -456,6 +458,39 @@ function SkillRow({
         </div>
       )}
     </section>
+  );
+}
+
+/** 改版調整（來自官方公告）。官方只寫滿級數字，其他等級在表格裡是「?」。 */
+function UpdateNote({ skill }: { skill: Skill }) {
+  const { date, source, notes } = skill.update!;
+  const [, month, day] = date.split("-").map(Number);
+  return (
+    <div className="rounded-lg bg-[var(--accent-soft)]/50 px-3 py-2 text-xs leading-relaxed">
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <span className="font-semibold">
+          {month}/{day} 改版
+        </span>
+        <a
+          href={source}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-[var(--accent-text)] hover:underline"
+        >
+          官方公告 <ExternalLink size={11} />
+        </a>
+      </div>
+      <ul className="mt-1 list-disc space-y-0.5 pl-4">
+        {notes.map((n) => (
+          <li key={n}>{n}</li>
+        ))}
+      </ul>
+      {hasUnknown(skill) && (
+        <p className="mt-1 text-[var(--text-muted)]">
+          表格裡的「?」是官方沒有公布的數值。
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -494,9 +529,11 @@ function LevelTable({ skill }: { skill: Skill }) {
                     key={c.key}
                     className="whitespace-nowrap px-2.5 py-1 tabular-nums"
                   >
-                    {st[c.key] !== undefined
-                      ? `${st[c.key]}${c.unit ?? ""}`
-                      : "—"}
+                    {st[c.key] === undefined
+                      ? "—"
+                      : st[c.key] === null
+                        ? "?"
+                        : `${st[c.key]}${c.unit ?? ""}`}
                   </td>
                 ))}
                 <td className="px-2.5 py-1 text-[var(--text-muted)]">

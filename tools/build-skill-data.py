@@ -3,12 +3,15 @@
 用法：python tools/build-skill-data.py
 輸入：reference-data/skill.json（tools/extract-skill.py）
       reference-data/name-tables/Skill.json（中文名／說明／每級敘述）
+      reference-data/skill-supplement.json（客戶端加密後，照官方公告登記的技能調整）
 輸出：src/data/generated/skills.json
     {
       "jobs":   [ { id, name, tier, group, groupName, from } ],
       "skills": [ { id, job, name, desc, h, maxLevel, masterLevel?,
-                    req?, levelDesc: [...], levels: [ {...} ] } ]
+                    req?, update?, levelDesc: [...], levels: [ {...} ] } ]
     }
+    levels 裡的 null = 官方沒公布的數值（跟「沒有這一欄」不同），levelDesc 對應的
+    位置印「?」；整級都不知道的 levelDesc 是 UNKNOWN_LEVEL。
 
 ## 幾個定案（2026-08-22）
 
@@ -141,6 +144,62 @@ def render_h(sid, h, d, unresolved):
     return re.sub(r"#([A-Za-z]+)(分鐘)?", sub, h).strip()
 
 
+# 整級的數值都沒公布時的敘述
+UNKNOWN_LEVEL = "官方未公布"
+
+
+def apply_supplement(raw, names, supplement):
+    """把官方公告的技能調整疊到客戶端資料上（直接改 raw／names）。
+
+    回傳 { skillId: set(未知欄位) }。未知的數值存成 None，整級未知的等級存成
+    {"_unknown": True}；格式說明在 skill-supplement.json 的 _comment。
+    """
+    unknown_fields = {}
+    for sid, u in supplement.items():
+        if sid.startswith("_"):
+            continue
+        if new := u.get("new"):
+            if sid in raw:
+                raise SystemExit(f"skill-supplement：{sid} 已經在 skill.json 裡，不能再當新技能")
+            raw[sid] = {"job": new["job"], "maxLevel": new["maxLevel"],
+                        "levels": {str(new["maxLevel"]): {}}}
+            names[sid] = {"Name": new["name"], "Desc": new["desc"], "H": new["h"]}
+        elif sid not in raw:
+            raise SystemExit(f"skill-supplement：skill.json 沒有 {sid}")
+
+        s, meta = raw[sid], names[sid]
+        for old, text in u.get("descReplace", []):
+            if old not in meta["Desc"]:
+                raise SystemExit(f"skill-supplement：{sid} 的說明裡找不到「{old}」")
+            meta["Desc"] = meta["Desc"].replace(old, text)
+        if "h" in u:
+            meta["H"] = u["h"]
+
+        if "maxLevel" in u:
+            # 上限改了：滿級沿用舊的 maxFrom 級，中間怎麼分配官方沒說
+            top = s["levels"][str(u["maxFrom"])]
+            top_desc = (meta.get("LevelDesc") or {}).get(str(u["maxFrom"]))
+            s["maxLevel"] = u["maxLevel"]
+            s["levels"] = {str(u["maxLevel"]): top}
+            meta["LevelDesc"] = {str(u["maxLevel"]): top_desc} if top_desc else {}
+
+        top_lv = str(s["maxLevel"])
+        # 只有滿級有資料的技能（新技能、上限改過的），其他等級整級未知
+        if set(s["levels"]) == {top_lv}:
+            for i in range(1, s["maxLevel"]):
+                s["levels"][str(i)] = {"_unknown": True}
+        fields = set(u.get("max", {})) | set(u.get("unknown", []))
+        for lv, d in s["levels"].items():
+            for f in fields:
+                d[f] = u.get("max", {}).get(f) if lv == top_lv else None
+        # 整級未知的等級也要列出滿級有的欄位，表格才會印「?」而不是「—」
+        for d in s["levels"].values():
+            if d.get("_unknown"):
+                d.update({f: None for f in s["levels"][top_lv]})
+        unknown_fields[sid] = fields
+    return unknown_fields
+
+
 def load(path):
     with open(path, encoding="utf-8") as f:
         return json.load(f)
@@ -149,6 +208,8 @@ def load(path):
 def main():
     raw = load(os.path.join(REF, "skill.json"))["skills"]
     names = load(os.path.join(REF, "name-tables", "Skill.json"))
+    supplement = load(os.path.join(REF, "skill-supplement.json"))
+    unknown_fields = apply_supplement(raw, names, supplement)
     job_ids = {j[0] for j in JOBS}
 
     skills, no_name = [], []
@@ -169,16 +230,19 @@ def main():
         level_desc = []
         for i in range(1, max_lv + 1):
             text = (ld.get(str(i)) or "").strip()
+            if s["levels"].get(str(i), {}).get("_unknown"):
+                text = UNKNOWN_LEVEL
             if not text and h:
                 text = render_h(sid, h, s["levels"].get(str(i), {}), unresolved)
                 n_rendered += 1
             level_desc.append(text)
+        unresolved -= unknown_fields.get(sid, set())  # 官方沒公布的，不是模板解不出來
         if unresolved:
             unresolved_by_skill[sid] = (name.strip(), sorted(unresolved))
         levels = []
         for i in range(1, max_lv + 1):
             d = s["levels"].get(str(i), {})
-            row = {k: d[k] for k in LEVEL_SHOW if d.get(k) is not None}
+            row = {k: d[k] for k in LEVEL_SHOW if k in d}
             # wz 的 mastery 是 1~10 的等級，不是百分比；換算跟敘述的 #M 同一套，
             # 不然表格印「熟練度 1%」、敘述寫「熟練度15%」
             if "mastery" in row:
@@ -198,6 +262,8 @@ def main():
             entry["masterLevel"] = s["masterLevel"]
         if "req" in s:
             entry["req"] = s["req"]
+        if u := supplement.get(sid):
+            entry["update"] = {k: u[k] for k in ("date", "source", "notes")}
         skills.append(entry)
 
     order = {j[0]: i for i, j in enumerate(JOBS)}
@@ -228,6 +294,7 @@ def main():
     print(f"{len(skills)} 個技能 → {OUT_PATH}")
     print("  每轉：" + "、".join(f"{t} 轉 {n}" for t, n in sorted(by_tier.items())))
     print(f"  逐級敘述：{n_rendered} 級由模板代入產生")
+    print(f"  官方公告補充：{len(unknown_fields)} 個技能")
     if unresolved_by_skill:
         print(f"  模板佔位符解不出來（印成「?」）：{len(unresolved_by_skill)} 個技能")
         for sid, (nm, keys) in unresolved_by_skill.items():

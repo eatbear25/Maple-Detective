@@ -125,7 +125,7 @@ export default function SkillBuildPage() {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
       if (saved?.job && jobById[saved.job]?.tier === 2) {
         setJobId(saved.job);
-        setBuild(saved.build ?? {});
+        setBuild(clampBuild(saved.build ?? {}));
       }
     } catch {
       /* 草稿壞掉就當沒有 */
@@ -532,6 +532,11 @@ function SkillGrid({
                 <p className="text-xs leading-relaxed">
                   {levelText(s, shown) || "—"}
                 </p>
+                {s.update && levelText(s, shown).includes("?") && (
+                  <p className="mt-1 text-[10px] text-[var(--text-muted)]">
+                    「?」是官方沒有公布的數值
+                  </p>
+                )}
               </div>
 
               {/* 滑桿直接拖到要的等級；拖過頭會被夾住並在上方說明原因 */}
@@ -613,6 +618,15 @@ function QuickBtn({
   );
 }
 
+/** 把等級夾回技能目前的上限（改版會降上限，例：蓄能激發 40 → 20 級）。 */
+function clampBuild(build: Build): Build {
+  return Object.fromEntries(
+    Object.entries(build)
+      .filter(([id, lv]) => skillById[id] && Number.isFinite(lv) && lv > 0)
+      .map(([id, lv]) => [id, Math.min(lv, skillById[id].maxLevel)]),
+  );
+}
+
 /** 網址用的緊湊編碼：技能 id 後 4 碼 + 等級，用 . 分隔。 */
 function encodeBuild(build: Build) {
   return Object.entries(build)
@@ -626,9 +640,7 @@ function decodeBuild(s: string): Build {
   for (const part of s.split(".")) {
     const [id, lv] = part.split("-");
     const n = Number(lv);
-    if (skillById[id] && Number.isFinite(n) && n > 0) {
-      out[id] = Math.min(n, skillById[id].maxLevel);
-    }
+    out[id] = n;
   }
-  return out;
+  return clampBuild(out);
 }

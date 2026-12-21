@@ -1,0 +1,60 @@
+{
+ "_comment": [
+  "客戶端 2026-12-17（V003）加密後抽不到技能數值，之後的技能調整照官方公告登記在這裡，build-skill-data.py 會疊在 skill.json 上面。skill.json 是客戶端原樣，不要手改。",
+  "官方通常只寫「以最高等級為基準」的數字，中間等級一律當成不知道（網站印「?」），不要用舊數值或自己內插的數字填。",
+  "欄位：max = 滿級的新數值（其他等級變成未知）；unknown = 連滿級都沒公布的欄位（全部等級未知）；maxLevel + maxFrom = 上限改了、滿級沿用舊的第幾級；descReplace = 說明文字的 [舊, 新]（找不到舊的會直接報錯）；h = 改寫效果模板；new = 客戶端沒有的新技能；notes = 顯示在技能頁的改版說明。",
+  "新技能的真正 id 不知道，用「職業＋x＋流水號」當代號；查到真 id 之後改掉即可（舊的配點分享連結會少這一個技能）。"
+ ],
+ "2101004": {
+  "date": "2026-12-17", "source": "https://maplestoryclassic-event.beanfun.com/EventAd/EventAd?eventAdId=20498",
+  "max": {"mobCount": 4},
+  "h": "消耗MP#mpCon, 攻擊力#mad，熟練度#M%，最多攻擊#mobCount隻",
+  "notes": ["滿級可攻擊數量 1 → 4 隻", "箭矢不再追蹤敵人", "新增燒傷：命中後持續扣血，自己或隊友再攻擊會扣得更快"]
+ },
+ "2110001": {
+  "date": "2026-12-17", "source": "https://maplestoryclassic-event.beanfun.com/EventAd/EventAd?eventAdId=20498",
+  "max": {"y": 150},
+  "notes": ["滿級魔法攻擊力 140% → 150%"]
+ },
+ "2210001": {
+  "date": "2026-12-17", "source": "https://maplestoryclassic-event.beanfun.com/EventAd/EventAd?eventAdId=20498",
+  "max": {"y": 150},
+  "notes": ["滿級魔法攻擊力 140% → 150%"]
+ },
+ "2111002": {
+  "date": "2026-12-17", "source": "https://maplestoryclassic-event.beanfun.com/EventAd/EventAd?eventAdId=20498",
+  "max": {"mobCount": 8},
+  "unknown": ["rb"],
+  "descReplace": [["一次最多攻擊6隻", "滿級一次最多攻擊8隻"]],
+  "notes": ["滿級可攻擊數量 6 → 8 隻", "攻擊範圍擴大", "施放延遲降低", "新增燒傷：命中後持續扣血，自己或隊友再攻擊會扣得更快"]
+ },
+ "2111006": {
+  "date": "2026-12-17", "source": "https://maplestoryclassic-event.beanfun.com/EventAd/EventAd?eventAdId=20498",
+  "notes": ["新增燒傷：命中後持續扣血，自己或隊友再攻擊會扣得更快"]
+ },
+ "5110001": {
+  "date": "2026-12-17", "source": "https://maplestoryclassic-event.beanfun.com/EventAd/EventAd?eventAdId=20498",
+  "maxLevel": 20, "maxFrom": 40,
+  "descReplace": [["[最高等級：40]", "[最高等級：20]"]],
+  "notes": ["技能上限 40 → 20 級，滿級效果不變"]
+ },
+ "5111005": {
+  "date": "2026-12-17", "source": "https://maplestoryclassic-event.beanfun.com/EventAd/EventAd?eventAdId=20498",
+  "max": {"cooltime": 240},
+  "notes": ["滿級冷卻時間 360 → 240 秒", "效果期間，蓄能激發維持能量充滿"]
+ },
+ "5111006": {
+  "date": "2026-12-17", "source": "https://maplestoryclassic-event.beanfun.com/EventAd/EventAd?eventAdId=20498",
+  "notes": ["施放延遲降低", "改善在不同地形施放的攻擊範圍"]
+ },
+ "511x01": {
+  "date": "2026-12-17", "source": "https://maplestoryclassic-event.beanfun.com/EventAd/EventAd?eventAdId=20498",
+  "new": {
+   "job": "511", "name": "無堅不摧", "maxLevel": 15,
+   "desc": "[最高等級：15]\n被動技能。受到大量傷害時，短時間內減少受到的傷害。",
+   "h": "受到最大體力#x%以上的傷害時，#time秒內受到的傷害減少#y%，冷卻時間#cooltime秒"
+  },
+  "max": {"x": 50, "y": 50, "time": 5, "cooltime": 60},
+  "notes": ["新增技能"]
+ }
+}
