@@ -257,6 +257,54 @@
   "name": "盾防精通",
   "src": "ref"
  },
+ "1211002": {
+  "file": "GMS/83/Skill/121.img/skill/1211002/icon",
+  "job": "121",
+  "name": "屬性攻擊",
+  "src": "msio"
+ },
+ "1211003": {
+  "file": "GMS/83/Skill/121.img/skill/1211003/icon",
+  "job": "121",
+  "name": "烈焰之劍",
+  "src": "msio"
+ },
+ "1211004": {
+  "file": "GMS/83/Skill/121.img/skill/1211004/icon",
+  "job": "121",
+  "name": "烈焰之棍",
+  "src": "msio"
+ },
+ "1211005": {
+  "file": "GMS/83/Skill/121.img/skill/1211005/icon",
+  "job": "121",
+  "name": "寒冰之劍",
+  "src": "msio"
+ },
+ "1211006": {
+  "file": "GMS/83/Skill/121.img/skill/1211006/icon",
+  "job": "121",
+  "name": "寒冰之棍",
+  "src": "msio"
+ },
+ "1211007": {
+  "file": "GMS/83/Skill/121.img/skill/1211007/icon",
+  "job": "121",
+  "name": "雷鳴之劍",
+  "src": "msio"
+ },
+ "1211008": {
+  "file": "GMS/83/Skill/121.img/skill/1211008/icon",
+  "job": "121",
+  "name": "雷鳴之棍",
+  "src": "msio"
+ },
+ "1211009": {
+  "file": "GMS/83/Skill/121.img/skill/1211009/icon",
+  "job": "121",
+  "name": "魔防消除",
+  "src": "msio"
+ },
  "1220005": {
   "file": "sturdyArmor.png",
   "job": "122",
@@ -570,6 +618,18 @@
   "name": "火毒抵抗",
   "src": "ref"
  },
+ "2110001": {
+  "file": "GMS/83/Skill/211.img/skill/2110001/icon",
+  "job": "211",
+  "name": "魔力激發",
+  "src": "msio"
+ },
+ "2111002": {
+  "file": "GMS/83/Skill/211.img/skill/2111002/icon",
+  "job": "211",
+  "name": "末日烈焰",
+  "src": "msio"
+ },
  "2111003": {
   "file": "deadlyPoison.png",
   "job": "211",
@@ -581,6 +641,18 @@
   "job": "211",
   "name": "魔法封印",
   "src": "ref"
+ },
+ "2111005": {
+  "file": "GMS/83/Skill/211.img/skill/2111005/icon",
+  "job": "211",
+  "name": "極速詠唱",
+  "src": "msio"
+ },
+ "2111006": {
+  "file": "GMS/83/Skill/211.img/skill/2111006/icon",
+  "job": "211",
+  "name": "火毒合擊",
+  "src": "msio"
  },
  "2121000": {
   "file": "mapleWarrior.png",
@@ -678,11 +750,41 @@
   "name": "冰雷抵抗",
   "src": "ref"
  },
+ "2210001": {
+  "file": "GMS/83/Skill/221.img/skill/2210001/icon",
+  "job": "221",
+  "name": "魔力激發",
+  "src": "msio"
+ },
+ "2211002": {
+  "file": "GMS/83/Skill/221.img/skill/2211002/icon",
+  "job": "221",
+  "name": "冰風暴",
+  "src": "msio"
+ },
+ "2211003": {
+  "file": "GMS/83/Skill/221.img/skill/2211003/icon",
+  "job": "221",
+  "name": "落雷凝聚",
+  "src": "msio"
+ },
  "2211004": {
   "file": "magicSeal.png",
   "job": "221",
   "name": "魔法封印",
   "src": "ref"
+ },
+ "2211005": {
+  "file": "GMS/83/Skill/221.img/skill/2211005/icon",
+  "job": "221",
+  "name": "極速詠唱",
+  "src": "msio"
+ },
+ "2211006": {
+  "file": "GMS/83/Skill/221.img/skill/2211006/icon",
+  "job": "221",
+  "name": "冰雷合擊",
+  "src": "msio"
  },
  "2221000": {
   "file": "mapleWarrior.png",
@@ -803,6 +905,12 @@
   "job": "231",
   "name": "聖光",
   "src": "ref"
+ },
+ "2311005": {
+  "file": "GMS/83/Skill/231.img/skill/2311005/icon",
+  "job": "231",
+  "name": "喚化術",
+  "src": "msio"
  },
  "2311006": {
   "file": "summonHolyDragon.png",
@@ -949,6 +1057,12 @@
   "name": "疾風步",
   "src": "ref"
  },
+ "3110001": {
+  "file": "GMS/83/Skill/311.img/skill/3110001/icon",
+  "job": "311",
+  "name": "致命箭",
+  "src": "msio"
+ },
  "3111002": {
   "file": "puppet.png",
   "job": "311",
@@ -961,11 +1075,23 @@
   "name": "烈火箭",
   "src": "ref"
  },
+ "3111004": {
+  "file": "GMS/83/Skill/311.img/skill/3111004/icon",
+  "job": "311",
+  "name": "箭雨",
+  "src": "msio"
+ },
  "3111005": {
   "file": "summonSilverHawk.png",
   "job": "311",
   "name": "銀鷹召喚",
   "src": "ref"
+ },
+ "3111006": {
+  "file": "GMS/83/Skill/311.img/skill/3111006/icon",
+  "job": "311",
+  "name": "四連箭",
+  "src": "msio"
  },
  "3120005": {
   "file": "bowExpert.png",
@@ -1064,17 +1190,41 @@
   "name": "疾風步",
   "src": "ref"
  },
+ "3210001": {
+  "file": "GMS/83/Skill/321.img/skill/3210001/icon",
+  "job": "321",
+  "name": "致命箭",
+  "src": "msio"
+ },
+ "3211002": {
+  "file": "GMS/83/Skill/321.img/skill/3211002/icon",
+  "job": "321",
+  "name": "替身術",
+  "src": "msio"
+ },
  "3211003": {
   "file": "blizzardCrossbow.png",
   "job": "321",
   "name": "寒冰箭",
   "src": "ref"
  },
+ "3211004": {
+  "file": "GMS/83/Skill/321.img/skill/3211004/icon",
+  "job": "321",
+  "name": "升龍弩",
+  "src": "msio"
+ },
  "3211005": {
   "file": "summonGoldenEagle.png",
   "job": "321",
   "name": "金鷹召喚",
   "src": "ref"
+ },
+ "3211006": {
+  "file": "GMS/83/Skill/321.img/skill/3211006/icon",
+  "job": "321",
+  "name": "四連箭",
+  "src": "msio"
  },
  "3220004": {
   "file": "crossbowExpert.png",
@@ -1202,11 +1352,41 @@
   "sprite": 17,
   "src": "client"
  },
+ "4110000": {
+  "file": "GMS/83/Skill/411.img/skill/4110000/icon",
+  "job": "411",
+  "name": "藥劑精通",
+  "src": "msio"
+ },
+ "4111001": {
+  "file": "GMS/83/Skill/411.img/skill/4111001/icon",
+  "job": "411",
+  "name": "幸運術",
+  "src": "msio"
+ },
+ "4111002": {
+  "file": "GMS/83/Skill/411.img/skill/4111002/icon",
+  "job": "411",
+  "name": "影分身",
+  "src": "msio"
+ },
  "4111003": {
   "file": "shadowWeb.png",
   "job": "411",
   "name": "影網術",
   "src": "ref"
+ },
+ "4111004": {
+  "file": "GMS/83/Skill/411.img/skill/4111004/icon",
+  "job": "411",
+  "name": "楓幣攻擊",
+  "src": "msio"
+ },
+ "4111005": {
+  "file": "GMS/83/Skill/411.img/skill/4111005/icon",
+  "job": "411",
+  "name": "風魔手裏劍",
+  "src": "msio"
  },
  "4111006": {
   "file": "doubleJump.png",
@@ -1328,6 +1508,12 @@
   "name": "勇者掠奪術",
   "src": "ref"
  },
+ "4211004": {
+  "file": "GMS/83/Skill/421.img/skill/4211004/icon",
+  "job": "421",
+  "name": "分身術",
+  "src": "msio"
+ },
  "4211005": {
   "file": "mesoGuardShield.png",
   "job": "421",
@@ -1375,6 +1561,18 @@
   "job": "422",
   "name": "忍影瞬殺",
   "src": "ref"
+ },
+ "4221006": {
+  "file": "GMS/83/Skill/422.img/skill/4221006/icon",
+  "job": "422",
+  "name": "煙幕彈",
+  "src": "msio"
+ },
+ "4221007": {
+  "file": "GMS/83/Skill/422.img/skill/4221007/icon",
+  "job": "422",
+  "name": "瞬步連擊",
+  "src": "msio"
  },
  "4221008": {
   "file": "heroesWill.png",
@@ -1460,6 +1658,12 @@
   "sprite": 22,
   "src": "client"
  },
+ "5110000": {
+  "file": "GMS/83/Skill/511.img/skill/5110000/icon",
+  "job": "511",
+  "name": "致命暗襲",
+  "src": "msio"
+ },
  "5110001": {
   "file": "energyCharge.png",
   "job": "511",
@@ -1478,6 +1682,12 @@
   "name": "損人利己",
   "src": "ref"
  },
+ "5111005": {
+  "file": "GMS/83/Skill/511.img/skill/5111005/icon",
+  "job": "511",
+  "name": "鬥神附體",
+  "src": "msio"
+ },
  "5111006": {
   "file": "shockwave.png",
   "job": "511",
@@ -1489,6 +1699,12 @@
   "job": "512",
   "name": "楓葉祝福",
   "src": "ref"
+ },
+ "5121001": {
+  "file": "GMS/83/Skill/512.img/skill/5121001/icon",
+  "job": "512",
+  "name": "魔龍降臨",
+  "src": "msio"
  },
  "5121002": {
   "file": "energyBlast.png",
@@ -1508,11 +1724,35 @@
   "name": "閃．爆破",
   "src": "ref"
  },
+ "5121005": {
+  "file": "GMS/83/Skill/512.img/skill/5121005/icon",
+  "job": "512",
+  "name": "閃．索命",
+  "src": "msio"
+ },
+ "5121007": {
+  "file": "GMS/83/Skill/512.img/skill/5121007/icon",
+  "job": "512",
+  "name": "閃．連殺",
+  "src": "msio"
+ },
  "5121008": {
   "file": "heroesWill.png",
   "job": "512",
   "name": "楓葉淨化",
   "src": "ref"
+ },
+ "5121009": {
+  "file": "GMS/83/Skill/512.img/skill/5121009/icon",
+  "job": "512",
+  "name": "最終極速",
+  "src": "msio"
+ },
+ "5121010": {
+  "file": "GMS/83/Skill/512.img/skill/5121010/icon",
+  "job": "512",
+  "name": "時間置換",
+  "src": "msio"
  },
  "5200000": {
   "job": "520",
@@ -1556,17 +1796,47 @@
   "sprite": 89,
   "src": "client"
  },
+ "5210000": {
+  "file": "GMS/83/Skill/521.img/skill/5210000/icon",
+  "job": "521",
+  "name": "3連發",
+  "src": "msio"
+ },
  "5211001": {
   "file": "summonOctopus.png",
   "job": "521",
   "name": "章魚砲台",
   "src": "ref"
  },
+ "5211002": {
+  "file": "GMS/83/Skill/521.img/skill/5211002/icon",
+  "job": "521",
+  "name": "海鷗突擊隊",
+  "src": "msio"
+ },
+ "5211004": {
+  "file": "GMS/83/Skill/521.img/skill/5211004/icon",
+  "job": "521",
+  "name": "火焰噴射",
+  "src": "msio"
+ },
  "5211005": {
   "file": "coldBeam.png",
   "job": "521",
   "name": "寒霜噴射",
   "src": "ref"
+ },
+ "5211006": {
+  "file": "GMS/83/Skill/521.img/skill/5211006/icon",
+  "job": "521",
+  "name": "指定攻擊",
+  "src": "msio"
+ },
+ "5220001": {
+  "file": "GMS/83/Skill/522.img/skill/5220001/icon",
+  "job": "522",
+  "name": "瞬‧冰火連擊",
+  "src": "msio"
  },
  "5220002": {
   "file": "octopusKing.png",
@@ -1603,6 +1873,12 @@
   "job": "522",
   "name": "海盜船",
   "src": "ref"
+ },
+ "5221007": {
+  "file": "GMS/83/Skill/522.img/skill/5221007/icon",
+  "job": "522",
+  "name": "海盜加農炮",
+  "src": "msio"
  },
  "5221008": {
   "file": "pirateTorpedo.png",

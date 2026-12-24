@@ -6,6 +6,7 @@
 輸出 public/icons/skill/<skillId>.png，並把來源記進
 reference-data/skill-icon-map.json（`src: "ref"` + `file`）。已經有圖、
 或 map 裡已標成 `src: "client"` 的技能一律跳過，可重複執行。
+`src: "msio"` ＝ maplestory.io GMS/83 的圖（參考站沒收的 46 個，等級上限跟經典版一致）。
 
 ## 為什麼要有這支
 
