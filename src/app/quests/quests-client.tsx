@@ -42,6 +42,7 @@ import { ItemTooltip, useItemTooltip } from "../monsters/item-tooltip";
 import { FilterChip, FilterChipSubRow } from "@/app/filter-chip";
 import { NoPrefetchLink } from "@/app/no-prefetch-link";
 import { PageHeader } from "@/app/page-header";
+import { StaticFallback, hasParam } from "@/app/static-fallback";
 import { WorldMapView, type WorldMapDot } from "../worldmap-view";
 import { QuestFlowCard } from "./quest-flow";
 
@@ -137,15 +138,6 @@ const COUNT = (() => {
   return count;
 })();
 
-function QuestPageSkeleton() {
-  return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3">
-      <div className="maple-loader" />
-      <p className="text-sm text-[var(--text-muted)]">載入中…</p>
-    </div>
-  );
-}
-
 const HEADER = (
   <PageHeader
     title="任務查詢"
@@ -154,29 +146,35 @@ const HEADER = (
 );
 
 export default function QuestPage() {
-  // fallback 也要有標題：靜態輸出時這頁只會產出 fallback，見 PageHeader 的註解
+  // 靜態輸出時這頁只會產出 fallback，所以 fallback 放整份預設清單（見 StaticFallback）
   return (
     <Suspense
       fallback={
-        <div className="space-y-6">
-          {HEADER}
-          <QuestPageSkeleton />
-        </div>
+        <StaticFallback waitIf={hasParam("q", "id")} loader>
+          <QuestExplorer q0="" id0={null} />
+        </StaticFallback>
       }
     >
-      <QuestExplorer />
+      <QuestExplorerFromUrl />
     </Suspense>
   );
 }
 
-function QuestExplorer() {
+function QuestExplorerFromUrl() {
   // ?q= 搜尋、?id= 直接選中某個任務（分享連結用，也是未來換成 /quests/<id> 的接口）。
   // 用 useSearchParams 而不是 effect 讀 location，伺服器端第一次渲染就吃得到參數，
   // 不會先閃過未篩選的清單（怪物頁踩過這個坑）。
   const searchParams = useSearchParams();
-  const q0 = searchParams.get("q") ?? "";
-  const id0 = searchParams.get("id");
+  return (
+    <QuestExplorer
+      q0={searchParams.get("q") ?? ""}
+      id0={searchParams.get("id")}
+    />
+  );
+}
 
+/** q0／id0 是網址上的 ?q=／?id=，只拿來決定一開始的畫面 */
+function QuestExplorer({ q0, id0 }: { q0: string; id0: string | null }) {
   const [kw, setKw] = useState(q0);
   const [cat, setCat] = useState<string | null>(null);
   const [sub, setSub] = useState<string | null>(null);
@@ -232,84 +230,89 @@ function QuestExplorer() {
     <div className="space-y-6">
       <div>
         {HEADER}
-        <div className="relative mt-4 max-w-md">
-          <Search
-            size={15}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
-          />
-          <input
-            value={kw}
-            onChange={(e) => {
-              setKw(e.target.value);
-              setPage(0);
-            }}
-            placeholder="搜尋任務、NPC、怪物、道具…"
-            className="w-full rounded-full border border-[var(--border)] bg-[var(--surface)] py-2 pl-9 pr-9 text-sm outline-none focus:border-[var(--accent)] placeholder:text-[var(--text-muted)]"
-          />
-          {kw && (
-            <button
-              onClick={() => {
-                setKw("");
+        <div data-wait>
+          <div className="relative mt-4 max-w-md">
+            <Search
+              size={15}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+            />
+            <input
+              value={kw}
+              onChange={(e) => {
+                setKw(e.target.value);
                 setPage(0);
               }}
-              aria-label="清除搜尋"
-              className="cursor-pointer absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text)]"
-            >
-              <X size={15} />
-            </button>
-          )}
-        </div>
-        {/* 第一排：大分類。七個，用換行不用橫向捲（窄視窗也看得到全部） */}
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          <FilterChip
-            label="全部"
-            active={cat === null}
-            onClick={() => {
-              setCat(null);
-              setSub(null);
-              setPage(0);
-            }}
-          />
-          {questCats.map(({ name }) => (
+              placeholder="搜尋任務、NPC、怪物、道具…"
+              className="w-full rounded-full border border-[var(--border)] bg-[var(--surface)] py-2 pl-9 pr-9 text-sm outline-none focus:border-[var(--accent)] placeholder:text-[var(--text-muted)]"
+            />
+            {kw && (
+              <button
+                onClick={() => {
+                  setKw("");
+                  setPage(0);
+                }}
+                aria-label="清除搜尋"
+                className="cursor-pointer absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text)]"
+              >
+                <X size={15} />
+              </button>
+            )}
+          </div>
+          {/* 第一排：大分類。七個，用換行不用橫向捲（窄視窗也看得到全部） */}
+          <div className="mt-3 flex flex-wrap gap-1.5">
             <FilterChip
-              key={name}
-              label={`${name} ${COUNT.get(name) ?? 0}`}
-              active={cat === name}
-              icon={name === EVENT_CAT ? <CalendarDays size={12} /> : undefined}
+              label="全部"
+              active={cat === null}
               onClick={() => {
-                setCat(cat === name ? null : name);
+                setCat(null);
                 setSub(null);
                 setPage(0);
               }}
             />
-          ))}
-        </div>
-        {/* 第二排：選了有小地區的大分類才出現，再點一次同一顆＝取消 */}
-        {cat && subs ? (
-          <FilterChipSubRow>
-            {subs.map((name) => (
+            {questCats.map(({ name }) => (
               <FilterChip
                 key={name}
-                small
-                label={`${name} ${COUNT.get(`${cat}/${name}`) ?? 0}`}
-                active={sub === name}
+                label={`${name} ${COUNT.get(name) ?? 0}`}
+                active={cat === name}
+                icon={name === EVENT_CAT ? <CalendarDays size={12} /> : undefined}
                 onClick={() => {
-                  setSub(sub === name ? null : name);
+                  setCat(cat === name ? null : name);
+                  setSub(null);
                   setPage(0);
                 }}
               />
             ))}
-          </FilterChipSubRow>
-        ) : null}
+          </div>
+          {/* 第二排：選了有小地區的大分類才出現，再點一次同一顆＝取消 */}
+          {cat && subs ? (
+            <FilterChipSubRow>
+              {subs.map((name) => (
+                <FilterChip
+                  key={name}
+                  small
+                  label={`${name} ${COUNT.get(`${cat}/${name}`) ?? 0}`}
+                  active={sub === name}
+                  onClick={() => {
+                    setSub(sub === name ? null : name);
+                    setPage(0);
+                  }}
+                />
+              ))}
+            </FilterChipSubRow>
+          ) : null}
 
-        <div className="mt-2 text-xs text-[var(--text-muted)]">
-          共 {filtered.length} 個任務{kw.trim() && `符合「${kw.trim()}」`}
-          {cat && `・${cat}`}
-          {sub && `・${sub}`}・依需求等級排序
+          <div className="mt-2 text-xs text-[var(--text-muted)]">
+            共 {filtered.length} 個任務{kw.trim() && `符合「${kw.trim()}」`}
+            {cat && `・${cat}`}
+            {sub && `・${sub}`}・依需求等級排序
+          </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[320px_1fr] lg:gap-10">
+      <div
+        data-wait
+        className="grid grid-cols-1 gap-6 lg:grid-cols-[320px_1fr] lg:gap-10"
+      >
         <div>
           <div className="themed-scroll max-h-[40vh] space-y-0.5 overflow-y-auto rounded-lg border border-[var(--border)] p-1.5 lg:max-h-[70vh] lg:border-0 lg:p-0 lg:pr-2">
             {rows.length === 0 && (

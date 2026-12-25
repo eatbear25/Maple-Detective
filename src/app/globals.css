@@ -32,6 +32,18 @@ body {
   margin: 0;
 }
 
+/* 靜態 HTML 裡的預設畫面（static-fallback.tsx）：網址帶了參數、或瀏覽器裡有舊紀錄的人，
+   先不顯示標了 data-wait 的區塊，等瀏覽器端接手再一次畫對的 */
+.static-fallback-loader {
+  display: none;
+}
+.static-fallback.is-waiting [data-wait] {
+  display: none;
+}
+.static-fallback.is-waiting .static-fallback-loader {
+  display: flex;
+}
+
 /* 首頁主視覺的點點底紋，企鵝那一側淡出成底色（位置由 --hero-fade-at 指定，
    手機版企鵝在右上、桌機版在右側中間）。點的顏色從 border 往 text 推一點，
    深淺色主題都跟著變 */

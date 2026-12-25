@@ -19,9 +19,11 @@ import { bossList, type BossDef } from "@/data/bosses";
 import { mobIconSrc } from "@/data/drops";
 import { GameIcon } from "../monsters/game-icon";
 import { PageHeader } from "@/app/page-header";
+import { StaticFallback, hasParam } from "@/app/static-fallback";
 import {
   decodeShare,
   encodeShare,
+  HAS_SAVED_DATA,
   killKey,
   useBossTimerState,
   type IntervalMap,
@@ -68,15 +70,27 @@ const HEADER = (
 );
 
 export default function BossTimerPage() {
-  // fallback 也要有標題：靜態輸出時這頁只會產出 fallback，見 PageHeader 的註解
+  // 靜態輸出時這頁只會產出 fallback，所以 fallback 放完整的預設畫面（見 StaticFallback）。
+  // 瀏覽器裡有紀錄的人先不顯示：不然會閃一下「還沒有追蹤中的 BOSS」，釘選的順序也會跳
   return (
-    <Suspense fallback={HEADER}>
-      <BossTimerApp />
+    <Suspense
+      fallback={
+        <StaticFallback waitIf={`${hasParam("share")}||${HAS_SAVED_DATA}`}>
+          <BossTimerApp shareParam={null} />
+        </StaticFallback>
+      }
+    >
+      <BossTimerFromUrl />
     </Suspense>
   );
 }
 
-function BossTimerApp() {
+function BossTimerFromUrl() {
+  return <BossTimerApp shareParam={useSearchParams().get("share")} />;
+}
+
+/** shareParam 是網址上的 ?share=（別人分享的清單） */
+function BossTimerApp({ shareParam }: { shareParam: string | null }) {
   const {
     kills,
     intervals,
@@ -90,7 +104,6 @@ function BossTimerApp() {
     setIntervalOverride,
     clearIntervalOverride,
   } = useBossTimerState();
-  const searchParams = useSearchParams();
   const pathname = usePathname();
 
   const [now, setNow] = useState(() => Date.now());
@@ -115,7 +128,6 @@ function BossTimerApp() {
   ) => setUndo({ records, action, expiresAt: at + UNDO_WINDOW_MS });
 
   // 分享連結匯入：解析出來但還沒套用，等使用者在確認彈窗按下確定
-  const shareParam = searchParams.get("share");
   const [pendingImport, setPendingImport] = useState<{
     kills: KillRecord[];
     intervals: [string, Interval][];
@@ -179,7 +191,7 @@ function BossTimerApp() {
         {/* BOSS 區刻意做成小圖示格、放最上面：這頁兩件事都很常做——看倒數、記新的擊殺。
             大卡片版不管放上面（手機要捲 700px 才看得到清單）還是放下面（清單一長就要捲很久才能加）
             都會擋到其中一件；縮成兩列以內，兩邊都不用捲。設定時間等次要操作收進點開後的彈窗 */}
-        <div>
+        <div data-wait>
           <h2
             className="mb-3 text-sm font-semibold"
             style={{ color: "var(--accent-text)" }}
@@ -205,7 +217,7 @@ function BossTimerApp() {
           </div>
         </div>
 
-        <div>
+        <div data-wait>
           <div className="mb-3 flex items-center gap-2">
             <h2
               className="text-sm font-semibold"

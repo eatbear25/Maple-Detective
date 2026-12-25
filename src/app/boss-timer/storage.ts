@@ -17,6 +17,11 @@ const KILLS_KEY = "boss-timer-kills";
 const INTERVALS_KEY = "boss-timer-intervals";
 const PINNED_KEY = "boss-timer-pinned";
 
+/** 瀏覽器裡存過這頁的資料，給 StaticFallback 的 waitIf 用（一段 JS 判斷式） */
+export const HAS_SAVED_DATA = [KILLS_KEY, INTERVALS_KEY, PINNED_KEY]
+  .map((k) => `localStorage.getItem("${k}")`)
+  .join("||");
+
 export function killKey(bossId: string, channel: number) {
   return `${bossId}:${channel}`;
 }

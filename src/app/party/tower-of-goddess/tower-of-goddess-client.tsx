@@ -28,6 +28,7 @@ import { goddessStatue, type StatueSpot } from "@/data/goddess-statue";
 import { GameIcon } from "../../monsters/game-icon";
 import { CARD, WELL_BG } from "../../monsters/styles";
 import { PageHeader } from "@/app/page-header";
+import { StaticFallback, hasParam } from "@/app/static-fallback";
 import {
   ATTEMPT_LIMIT,
   isAncestor,
@@ -74,19 +75,27 @@ const HEADER = (
 );
 
 export default function TowerOfGoddessPage() {
-  // fallback 也要有標題：靜態輸出時這頁只會產出 fallback，見 PageHeader 的註解
+  // 靜態輸出時這頁只會產出 fallback，所以 fallback 放完整的預設畫面（見 StaticFallback）
   return (
-    <Suspense fallback={HEADER}>
-      <TowerOfGoddessApp />
+    <Suspense
+      fallback={
+        <StaticFallback waitIf={hasParam("tab")}>
+          <TowerOfGoddessApp urlTab={null} />
+        </StaticFallback>
+      }
+    >
+      <TowerOfGoddessFromUrl />
     </Suspense>
   );
 }
 
-function TowerOfGoddessApp() {
-  const searchParams = useSearchParams();
+function TowerOfGoddessFromUrl() {
+  return <TowerOfGoddessApp urlTab={useSearchParams().get("tab")} />;
+}
+
+function TowerOfGoddessApp({ urlTab }: { urlTab: string | null }) {
   const pathname = usePathname();
 
-  const urlTab = searchParams.get("tab");
   const [tab, setTab] = useState<Tab>(isTab(urlTab) ? urlTab : DEFAULT_TAB);
   const [missionsOpen, setMissionsOpen] = useState(false);
 
@@ -105,14 +114,12 @@ function TowerOfGoddessApp() {
     window.history.replaceState(null, "", `${pathname}?tab=${key}`);
   };
 
-  const Panel = PANELS[tab];
-
   return (
     <div className="space-y-8">
       <div>
         {HEADER}
 
-        <div className="mt-3.5 flex flex-wrap items-center gap-2">
+        <div data-wait className="mt-3.5 flex flex-wrap items-center gap-2">
           {/* 分頁樣式跟怪物掉落頁同一套。關卡圖示放在下面面板的標題上，分頁只放字，
             320px 寬（玩家常把視窗縮在遊戲旁邊）四顆也放得下 */}
           <div
@@ -161,7 +168,19 @@ function TowerOfGoddessApp() {
         {missionsOpen && <WonkyMissions />}
       </div>
 
-      <Panel />
+      {/* 四關都放進 HTML、沒選到的用 hidden 藏起來：只畫選中的那關的話，搜尋引擎只看得到
+          休息室，搜「封印房站位」就找不到這頁。順帶好處是切走再切回來，封印房按到第幾步、
+          倉庫打到第幾隻都還在 */}
+      <div data-wait>
+        {TABS.map(([key]) => {
+          const Panel = PANELS[key];
+          return (
+            <div key={key} role="tabpanel" hidden={tab !== key}>
+              <Panel />
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -1115,6 +1134,7 @@ function StatueTab() {
             <img
               src={STATUE_IMAGE.src}
               alt="中央塔的女神像與六個放碎片的平台"
+              loading="lazy"
               className="h-full w-full"
             />
             <svg

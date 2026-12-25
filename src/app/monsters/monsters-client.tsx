@@ -20,6 +20,7 @@ import {
 import { GameIcon } from "./game-icon";
 import { PageHeader } from "@/app/page-header";
 import { EmptyState } from "@/app/empty-state";
+import { StaticFallback, hasParam } from "@/app/static-fallback";
 import { ItemTooltip, useItemTooltip } from "./item-tooltip";
 import { MonsterHero, StatsPanel, ElemPanel, DetailSection, DropTileBody } from "./panels";
 import { CARD, DROP_GRID, MAP_CHIP, PILL } from "./styles";
@@ -55,16 +56,6 @@ function placeLabel(m: DropMonster) {
   return "出沒地不明";
 }
 
-/** 進站瞬間的骨架畫面：避免帶 ?q= 進來時先閃過未篩選的全部清單 */
-function MonsterPageSkeleton() {
-  return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3">
-      <div className="maple-loader" />
-      <p className="text-sm text-[var(--text-muted)]">載入中…</p>
-    </div>
-  );
-}
-
 const TITLE = "怪物掉落查詢";
 const TAB_DESC: Record<Tab, string> = {
   current:
@@ -74,31 +65,36 @@ const TAB_DESC: Record<Tab, string> = {
 };
 
 export default function MonsterPage() {
-  // fallback 也要有標題：靜態輸出時這頁只會產出 fallback，見 PageHeader 的註解
+  // 靜態輸出時這頁只會產出 fallback，所以 fallback 放整份預設清單，搜尋引擎才看得到
+  // 怪物名與連結；帶 ?q=／?id= 進來的人則先看載入動畫，不會閃過沒篩選的清單
   return (
     <Suspense
       fallback={
-        <div className="space-y-8">
-          <PageHeader title={TITLE} description={TAB_DESC.current} />
-          <MonsterPageSkeleton />
-        </div>
+        <StaticFallback waitIf={hasParam("q", "id")} loader>
+          <MonsterExplorer q0={null} id0={null} />
+        </StaticFallback>
       }
     >
-      <MonsterExplorer />
+      <MonsterExplorerFromUrl />
     </Suspense>
   );
 }
 
-function MonsterExplorer() {
+function MonsterExplorerFromUrl() {
   // 地圖導覽頁的「查看怪物」連結會帶 ?q=怪物名 進來。用 useSearchParams 而不是
   // window.location.search + useEffect，是因為這個 hook 在動態渲染時，
   // 伺服器端第一次渲染就讀得到網址參數——結果會直接是篩選好的清單，
   // 不會像 effect 那樣先出全部結果、下一拍才收斂成篩選結果（那個閃爍就是使用者回報的問題）。
   const searchParams = useSearchParams();
-  const q0 = searchParams.get("q");
+  return (
+    <MonsterExplorer q0={searchParams.get("q")} id0={searchParams.get("id")} />
+  );
+}
+
+/** q0／id0 是網址上的 ?q=／?id=，只拿來決定一開始的畫面 */
+function MonsterExplorer({ q0, id0 }: { q0: string | null; id0: string | null }) {
   // 帶 ?id=怪物ID 進來（完整頁面的「在查詢工具中開啟」、在清單點過的怪）：直接選到
   // 那隻怪、分頁也跟著牠是否實裝切換，不吃搜尋字串（避免打開連結時篩選清單反而找不到牠）。
-  const id0 = searchParams.get("id");
   const idMonster = id0 ? monsters.find((m) => m.id === id0) : undefined;
 
   const [tab, setTab] = useState<Tab>(() => {
@@ -186,142 +182,144 @@ function MonsterExplorer() {
       <div>
         <PageHeader title={TITLE} description={TAB_DESC[tab]} />
 
-        <div
-          role="group"
-          aria-label="版本"
-          className="mt-3.5 inline-flex gap-0.5 rounded-full border border-[var(--border)] bg-[var(--surface)] p-[3px] text-[13px]"
-        >
-          {(
-            [
-              ["current", "現行版本", null],
-              ["future", "未來視", Telescope],
-            ] as [Tab, string, typeof Telescope | null][]
-          ).map(([key, label, Icon]) => (
-            <button
-              key={key}
-              aria-pressed={tab === key}
-              onClick={() => setTab(key)}
-              className={`cursor-pointer flex h-8 items-center gap-1.5 rounded-full px-3.5 transition-colors ${
-                tab === key
-                  ? "bg-[var(--accent-soft)] font-bold text-[var(--text)]"
-                  : "text-[var(--text-muted)] hover:text-[var(--text)]"
-              }`}
-            >
-              {Icon && <Icon size={14} />}
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div className="mt-4 flex max-w-[476px] items-center gap-2">
-          <div className="relative min-w-0 flex-1">
-            <Search
-              size={17}
-              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
-            />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="搜尋怪物 / 道具 / 地圖"
-              aria-label="搜尋怪物、道具或地圖"
-              className="h-11 w-full rounded-full border border-[var(--border-strong)] bg-[var(--surface)] pl-11 pr-10 text-sm outline-none transition-colors placeholder:text-[var(--text-muted)] focus:border-[var(--accent)]"
-            />
-            {query && (
-              <button
-                onClick={() => setQuery("")}
-                aria-label="清除搜尋"
-                className="cursor-pointer absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text)]"
-              >
-                <X size={15} />
-              </button>
-            )}
-          </div>
-          <button
-            onClick={() => setFilterOpen((v) => !v)}
-            aria-label="進階篩選"
-            aria-expanded={filterOpen}
-            className={`cursor-pointer relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors ${
-              filterOpen || filterCount > 0
-                ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]"
-                : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-muted)] hover:border-[var(--accent)]"
-            }`}
+        <div data-wait>
+          <div
+            role="group"
+            aria-label="版本"
+            className="mt-3.5 inline-flex gap-0.5 rounded-full border border-[var(--border)] bg-[var(--surface)] p-[3px] text-[13px]"
           >
-            <Filter size={17} />
-            {filterCount > 0 && (
-              <span
-                className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold text-[var(--on-accent)]"
-                style={{ background: "var(--accent)" }}
+            {(
+              [
+                ["current", "現行版本", null],
+                ["future", "未來視", Telescope],
+              ] as [Tab, string, typeof Telescope | null][]
+            ).map(([key, label, Icon]) => (
+              <button
+                key={key}
+                aria-pressed={tab === key}
+                onClick={() => setTab(key)}
+                className={`cursor-pointer flex h-8 items-center gap-1.5 rounded-full px-3.5 transition-colors ${
+                  tab === key
+                    ? "bg-[var(--accent-soft)] font-bold text-[var(--text)]"
+                    : "text-[var(--text-muted)] hover:text-[var(--text)]"
+                }`}
               >
-                {filterCount}
-              </span>
-            )}
-          </button>
-        </div>
+                {Icon && <Icon size={14} />}
+                {label}
+              </button>
+            ))}
+          </div>
 
-        {filterOpen && (
-          <div className={`mt-3 max-w-2xl space-y-4 p-4 ${CARD}`}>
-            <div>
-              <div className="mb-2 text-xs font-semibold text-[var(--text-muted)]">
-                屬性弱點
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {ELEM_OPTIONS.map((e) => (
-                  <button
-                    key={e}
-                    onClick={() => toggle(weakSel, setWeakSel, e)}
-                    className={`cursor-pointer text-xs rounded-full px-3 py-1 border transition-colors ${
-                      weakSel.includes(e)
-                        ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text)]"
-                        : "border-[var(--border)] text-[var(--text-muted)] hover:border-[var(--accent)]"
-                    }`}
-                  >
-                    弱{e}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex items-end justify-between gap-4">
-              <div>
-                <div className="mb-2 text-xs font-semibold text-[var(--text-muted)]">
-                  等級範圍
-                </div>
-                <div className="flex items-center gap-2 text-sm">
-                  <input
-                    type="number"
-                    value={lvMin}
-                    onChange={(e) => setLvMin(e.target.value)}
-                    placeholder="最低"
-                    className="w-20 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-sm outline-none focus:border-[var(--accent)] placeholder:text-[var(--text-muted)]"
-                  />
-                  <span className="text-[var(--text-muted)]">〜</span>
-                  <input
-                    type="number"
-                    value={lvMax}
-                    onChange={(e) => setLvMax(e.target.value)}
-                    placeholder="最高"
-                    className="w-20 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-sm outline-none focus:border-[var(--accent)] placeholder:text-[var(--text-muted)]"
-                  />
-                </div>
-              </div>
-              {filterCount > 0 && (
+          <div className="mt-4 flex max-w-[476px] items-center gap-2">
+            <div className="relative min-w-0 flex-1">
+              <Search
+                size={17}
+                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+              />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="搜尋怪物 / 道具 / 地圖"
+                aria-label="搜尋怪物、道具或地圖"
+                className="h-11 w-full rounded-full border border-[var(--border-strong)] bg-[var(--surface)] pl-11 pr-10 text-sm outline-none transition-colors placeholder:text-[var(--text-muted)] focus:border-[var(--accent)]"
+              />
+              {query && (
                 <button
-                  onClick={clearFilters}
-                  className="cursor-pointer flex items-center gap-1 rounded-full px-3 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text)] transition-colors"
+                  onClick={() => setQuery("")}
+                  aria-label="清除搜尋"
+                  className="cursor-pointer absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text)]"
                 >
-                  <X size={13} />
-                  清除篩選
+                  <X size={15} />
                 </button>
               )}
             </div>
+            <button
+              onClick={() => setFilterOpen((v) => !v)}
+              aria-label="進階篩選"
+              aria-expanded={filterOpen}
+              className={`cursor-pointer relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                filterOpen || filterCount > 0
+                  ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]"
+                  : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-muted)] hover:border-[var(--accent)]"
+              }`}
+            >
+              <Filter size={17} />
+              {filterCount > 0 && (
+                <span
+                  className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold text-[var(--on-accent)]"
+                  style={{ background: "var(--accent)" }}
+                >
+                  {filterCount}
+                </span>
+              )}
+            </button>
           </div>
-        )}
 
-        <div className="mt-2 text-xs text-[var(--text-muted)]">
-          共 {filtered.length} 隻符合{q && `「${q}」`}
-          {weakSel.length > 0 && `・弱${weakSel.join("弱")}`}
-          {(!Number.isNaN(min) || !Number.isNaN(max)) &&
-            `・Lv.${Number.isNaN(min) ? "?" : min}〜${Number.isNaN(max) ? "?" : max}`}
+          {filterOpen && (
+            <div className={`mt-3 max-w-2xl space-y-4 p-4 ${CARD}`}>
+              <div>
+                <div className="mb-2 text-xs font-semibold text-[var(--text-muted)]">
+                  屬性弱點
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {ELEM_OPTIONS.map((e) => (
+                    <button
+                      key={e}
+                      onClick={() => toggle(weakSel, setWeakSel, e)}
+                      className={`cursor-pointer text-xs rounded-full px-3 py-1 border transition-colors ${
+                        weakSel.includes(e)
+                          ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text)]"
+                          : "border-[var(--border)] text-[var(--text-muted)] hover:border-[var(--accent)]"
+                      }`}
+                    >
+                      弱{e}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-end justify-between gap-4">
+                <div>
+                  <div className="mb-2 text-xs font-semibold text-[var(--text-muted)]">
+                    等級範圍
+                  </div>
+                  <div className="flex items-center gap-2 text-sm">
+                    <input
+                      type="number"
+                      value={lvMin}
+                      onChange={(e) => setLvMin(e.target.value)}
+                      placeholder="最低"
+                      className="w-20 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-sm outline-none focus:border-[var(--accent)] placeholder:text-[var(--text-muted)]"
+                    />
+                    <span className="text-[var(--text-muted)]">〜</span>
+                    <input
+                      type="number"
+                      value={lvMax}
+                      onChange={(e) => setLvMax(e.target.value)}
+                      placeholder="最高"
+                      className="w-20 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-sm outline-none focus:border-[var(--accent)] placeholder:text-[var(--text-muted)]"
+                    />
+                  </div>
+                </div>
+                {filterCount > 0 && (
+                  <button
+                    onClick={clearFilters}
+                    className="cursor-pointer flex items-center gap-1 rounded-full px-3 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text)] transition-colors"
+                  >
+                    <X size={13} />
+                    清除篩選
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className="mt-2 text-xs text-[var(--text-muted)]">
+            共 {filtered.length} 隻符合{q && `「${q}」`}
+            {weakSel.length > 0 && `・弱${weakSel.join("弱")}`}
+            {(!Number.isNaN(min) || !Number.isNaN(max)) &&
+              `・Lv.${Number.isNaN(min) ? "?" : min}〜${Number.isNaN(max) ? "?" : max}`}
+          </div>
         </div>
       </div>
 
@@ -330,7 +328,10 @@ function MonsterExplorer() {
           <EmptyState hint="試著換個關鍵字，或放寬篩選條件。" />
         </div>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-5">
+        <div
+          data-wait
+          className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-5"
+        >
           <nav
             ref={listRef}
             aria-label="怪物列表"
@@ -341,8 +342,15 @@ function MonsterExplorer() {
                 const active = selected && m.id === selected.id;
                 return (
                   <li key={m.id}>
-                    <button
-                      onClick={() => selectMonster(m.id)}
+                    {/* 是連結不是按鈕：一般點擊只換右欄（攔下來不導頁），但搜尋引擎順著它
+                        找得到每隻怪的完整頁面，玩家也能用中鍵／Ctrl 點開新分頁 */}
+                    <Link
+                      href={`/monsters/${m.id}`}
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                        e.preventDefault();
+                        selectMonster(m.id);
+                      }}
                       aria-current={active || undefined}
                       className={`cursor-pointer flex min-h-[54px] w-full items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 text-left transition-colors ${
                         active
@@ -375,7 +383,7 @@ function MonsterExplorer() {
                       <span className="shrink-0 text-xs tabular-nums text-[var(--text-muted)]">
                         {m.level != null ? `Lv.${m.level}` : "Lv.?"}
                       </span>
-                    </button>
+                    </Link>
                   </li>
                 );
               })}
