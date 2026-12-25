@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ASSET_BASE_URL } from "./asset-base";
 
 /**
  * 正式網址，全站只有這一份（sitemap、robots、首頁結構化資料都吃這裡）。
@@ -19,6 +20,41 @@ export const BASE_OPEN_GRAPH = {
   locale: "zh_TW",
   siteName: SITE_NAME,
 } as const;
+
+/**
+ * 分享預覽圖（貼連結到 LINE／Discord／Threads 時的大圖），1200×630。
+ * 圖由 tools/build-og-images.py 產生，每個工具一張，檔名就是路徑把 / 換成 -。
+ * 跟其他圖一樣走 ASSET_BASE_URL（GitHub Pages），不吃 Vercel 的 CDN Request。
+ * 各平台會照網址記住圖，改圖時把這裡與工具裡的版本號一起加 1，不要覆蓋同一個檔案。
+ */
+const OG_DIR = "/og/v1";
+const OG_IMAGES = new Set([
+  "home",
+  "monsters",
+  "boss-timer",
+  "map",
+  "skills",
+  "quests",
+  "merchant",
+  "fashion",
+  "skill-build",
+  "party-moon-bunny",
+  "party-first-time-together",
+  "party-tower-of-goddess",
+]);
+
+/** 這一頁的分享圖。怪物與道具的詳情頁沒有自己的圖，用怪物掉落那張；都沒有就用首頁的 */
+export function ogImages(path: string, alt: string) {
+  const key = path.slice(1).replaceAll("/", "-") || "home";
+  const name = OG_IMAGES.has(key)
+    ? key
+    : /^\/(monsters|items)\//.test(path)
+      ? "monsters"
+      : "home";
+  return [
+    { url: `${ASSET_BASE_URL}${OG_DIR}/${name}.png`, width: 1200, height: 630, alt },
+  ];
+}
 
 /**
  * 每一頁的 metadata 都走這支，**不要只寫 title / description**。
@@ -43,6 +79,7 @@ export function pageMetadata({
   type?: "website" | "article";
 }): Metadata {
   const shareTitle = TITLE_TEMPLATE.replace("%s", title);
+  const images = ogImages(path, shareTitle);
   return {
     title,
     description,
@@ -53,11 +90,13 @@ export function pageMetadata({
       title: shareTitle,
       description,
       url: path,
+      images,
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: shareTitle,
       description,
+      images,
     },
   };
 }

@@ -54,8 +54,9 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        // brand 是首頁的偵探企鵝：要換圖請換檔名，不要覆蓋同一個檔案
-        source: "/(icons|worldmap|wz-static|maps|brand)/:path*",
+        // brand 是首頁的偵探企鵝：要換圖請換檔名，不要覆蓋同一個檔案。
+        // og 是分享預覽圖，換圖時換資料夾的版本號（見 tools/build-og-images.py）
+        source: "/(icons|worldmap|wz-static|maps|brand|og)/:path*",
         headers: [
           {
             key: "Cache-Control",

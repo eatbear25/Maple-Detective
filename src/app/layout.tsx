@@ -9,6 +9,7 @@ import {
   SITE_TITLE,
   SITE_URL,
   TITLE_TEMPLATE,
+  ogImages,
 } from "@/lib/site-metadata";
 
 // Noto Sans TC 直接向 Google Fonts 要，不用 next/font：next/font 會把字型檔放到本站
@@ -33,11 +34,13 @@ export const metadata: Metadata = {
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
     url: SITE_URL,
+    images: ogImages("/", SITE_TITLE),
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
+    images: ogImages("/", SITE_TITLE),
   },
   verification: {
     google: "lG7oSqTaf7CHtR8dq8PPfnSBmuZ3bwkz_KN7ZxMr6Ug",
